@@ -216,3 +216,22 @@ async function devHash(t){const b=await crypto.subtle.digest('SHA-256',new TextE
 function openDev(){if(S.dev){confirmBox('開発者モードを終わりますか？<br>（竜晶石は普通の数に戻ります）',null,()=>{S.dev=false;save();updateHUD();toast('開発者モードを終わりました','ok');openSettings()});return}
  openModal('開発者モード',`<div style="display:flex;flex-direction:column;gap:10px"><p style="margin:0">合言葉を入れてください。</p><input id="devPw" type="password" autocomplete="off" style="font-size:18px;padding:8px 12px;border-radius:10px"><button class="btn y" id="devGo">はいる</button></div>`);
  $('devGo').onclick=async()=>{let h='';try{h=await devHash($('devPw').value)}catch(e){}if(h===DEVH){S.dev=true;save();updateHUD();closeModal();sfx('star');toast('開発者モード：竜晶石が∞になりました','ok')}else{toast('合言葉がちがいます','bad');sfx('err')}}}
+
+// ===== 毎日ログインのごほうび =====
+const DLY=[['gold',500],['mana',500],['gems',10],['gold',1500],['mana',1500],['gems',20],['gems',50]];
+function dToday(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dlyState(){if(!S.dly)S.dly={d:0,last:''};return S.dly}
+function dlyCan(){return dlyState().last!==dToday()}
+function dlyAmt(i){const[r,n]=DLY[i];return r==='gems'?n:n*Math.max(1,hqLv())}
+function dlyBadge(){const b=$('dlyBadge');if(b)b.style.display=dlyCan()?'grid':'none'}
+function openDaily(after){const st=dlyState(),can=dlyCan(),cur=st.d;
+ const tiles=DLY.map(([r,n],i)=>{const got=can?i<cur:(cur===0||i<cur),now=can&&i===cur,ic=r==='gems'?'i_gem':'i_'+r;
+  return `<div class="dt${now?' now':''}${got?' got':''}${i===6?' big':''}"><div class="dd">${i+1}日目</div><img src="a/${ic}.webp" alt=""><div class="dn">${fmt(dlyAmt(i))}</div>${got?'<div class="dc">✓</div>':''}</div>`}).join('');
+ openModal('毎日のごほうび',`<p class="dl-note">毎日ひらくと1つもらえます。休んでもリセットされません。7日目は竜晶石たっぷり！</p><div class="dgrid">${tiles}</div><div style="text-align:center;margin-top:12px">${can?'<button class="btn y" id="dlyGo" style="min-width:180px">受け取る</button>':'<div class="dl-note">今日の分は受け取りずみ。また明日！</div>'}</div>`,after);
+ if(can)$('dlyGo').onclick=()=>{const i=st.d,[r]=DLY[i],n=dlyAmt(i);let got;if(r==='gems'){gainGem(n);got=n}else got=gain(r,n);
+  st.d=(i+1)%7;st.last=dToday();save();updateHUD();dlyBadge();sfx(r==='gems'?'gem':'coin');
+  toast(got<n?`${fmt(got)} 受け取りました（倉庫がいっぱいの分はあふれました）`:`${r==='gems'?'竜晶石':r==='gold'?'ゴールド':'マナ'} ${fmt(n)} ゲット！`,'ok');closeModal()}}
+(function(){const st=document.createElement('style');st.textContent=`.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.dt{position:relative;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);border-radius:12px;padding:6px 4px;text-align:center;opacity:.75}.dt img{width:44px;height:44px;object-fit:contain;display:block;margin:2px auto}.dt.big{grid-column:span 1;background:linear-gradient(#7a3fd0,#4a2390);border-color:#ffd23f;opacity:.9;color:#fff}.dt{background:rgba(120,80,30,.08);border-color:rgba(120,80,30,.25)}.dt.big{background:linear-gradient(#7a3fd0,#4a2390)}.dt.now{opacity:1;border-color:#ffd23f;box-shadow:0 0 14px #ffd23f;animation:dpulse 1s ease-in-out infinite alternate}.dt.got{opacity:.45}.dd{font-size:12px}.dn{font-size:15px}.dc{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:#6f6;text-shadow:0 2px 0 #000}.dl-note{margin:0 0 8px;font-size:13px;opacity:.85;text-align:center}@keyframes dpulse{to{transform:scale(1.06)}}@media (prefers-reduced-motion:reduce){.dt.now{animation:none}}`;document.head.appendChild(st)})();
+function initDaily(){const tl=$('tl');if(!tl||$('btnDly'))return;const b=document.createElement('button');b.className='sq';b.id='btnDly';b.setAttribute('aria-label','毎日のごほうび');
+ b.innerHTML='<svg class="i" viewBox="0 0 32 32"><rect x="5" y="13" width="22" height="15" rx="2" fill="#e8483b" stroke="#3a1206" stroke-width="2"/><rect x="3" y="9" width="26" height="6" rx="2" fill="#ff6a5a" stroke="#3a1206" stroke-width="2"/><rect x="14" y="9" width="4" height="19" fill="#ffd23f" stroke="#3a1206" stroke-width="1.5"/><path d="M16 9c-3-6-9-5-7-1 1 2 5 1 7 1zm0 0c3-6 9-5 7-1-1 2-5 1-7 1z" fill="#ffd23f" stroke="#3a1206" stroke-width="1.5"/></svg><span id="dlyBadge" class="badge t">!</span>';
+ b.onclick=()=>{sfx('tap');openDaily()};tl.insertBefore(b,$('btnMis'));dlyBadge()}
