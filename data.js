@@ -144,7 +144,7 @@ function newState(){
  add('hq',13,13);add('goldmine',8,9);add('manawell',19,8);add('camp',7,18);add('barracks',13,19);
  add('hut',20,19);add('hut',23,13);add('cannon',17,13);add('goldvault',9,13);add('manatank',21,16);
  return migrate(s)}
-function migrate(s){const d={tl:{},spells:{},sq:[],sEnd:0,res:null,hero:null,obs:null,ach:{},log:[],st3:0,lootG:0,defWins:0,obsCut:0,resDone:0,spellUse:0,music:true,lastSeen:now(),obsT:now(),pendingRaid:false};for(const k in d)if(s[k]===undefined)s[k]=d[k];
+function migrate(s){const d={tl:{},spells:{},sq:[],sEnd:0,res:null,hero:null,obs:null,ach:{},log:[],st3:0,lootG:0,defWins:0,obsCut:0,resDone:0,spellUse:0,music:true,lastSeen:now(),obsT:now(),pendingRaid:false,gems:500,dev:false};for(const k in d)if(s[k]===undefined)s[k]=d[k];
  if(!s.obs){s.obs=[];const occ=new Set();for(const b of s.blds){const z=B[b.t].s;for(let i=b.x;i<b.x+z;i++)for(let j=b.y;j<b.y+z;j++)occ.add(i+','+j)}
   const want=[['tree',2,2],['tree',26,3],['rock',4,25],['bush',25,25],['tree',3,6],['rock',26,22],['bush',11,4],['bush',5,15],['tree',22,26],['rock',15,26]];
   for(const[t,x,y]of want){const z=OBS[t].s;let ok=true;for(let i=x;i<x+z;i++)for(let j=y;j<y+z;j++)if(occ.has(i+','+j))ok=false;if(ok){s.obs.push({id:s.nid++,t,x,y,s:z});for(let i=x;i<x+z;i++)for(let j=y;j<y+z;j++)occ.add(i+','+j)}}}
@@ -173,4 +173,6 @@ const queueSpace=()=>S.queue.reduce((a,k)=>a+TR[k].space,0);
 const barracksLv=()=>Math.max(0,...S.blds.filter(b=>b.t==='barracks').map(b=>b.lv));
 const maxLvOf=t=>t==='hq'?5:t==='hut'?1:Math.min(5,hqLv());
 function gain(r,n){const c=capOf(r),before=S[r];S[r]=Math.max(before,Math.min(c,S[r]+n));return S[r]-before}
-function spendGem(n){S.gemSpent+=n;return true}
+function hasGem(n){if(S.dev||n<=0||S.gems>=n)return true;toast(`竜晶石が ${fmt(n-S.gems)} 個足りません`,'bad');sfx&&sfx('err');setTimeout(()=>{openShop('gem')},500);return false}
+function spendGem(n){if(!S.dev)S.gems=Math.max(0,S.gems-n);S.gemSpent+=n;return true}
+function gainGem(n){S.gemGot+=n;S.gems+=n;if(typeof updateHUD==='function')updateHUD()}

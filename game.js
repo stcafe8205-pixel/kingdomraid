@@ -42,7 +42,7 @@ function occMap(list,skip){const o=new Int32Array(N*N);for(const b of list){if(b
 function canPlace(t,x,y,skip){const s=B[t].s;if(x<0||y<0||x+s>N||y+s>N)return false;const o=occMap(S.blds,skip);for(const ob of S.obs||[])for(let i=ob.x;i<ob.x+ob.s;i++)for(let j=ob.y;j<ob.y+ob.s;j++)if(i<N&&j<N)o[j*N+i]=-1;for(let i=x;i<x+s;i++)for(let j=y;j<y+s;j++)if(o[j*N+i])return false;return true}
 function pickObs(sx,sy){for(const z of[0,10,20,30,40]){const[gx,gy]=s2g(sx,sy,z);for(const o of S.obs)if(gx>=o.x&&gx<o.x+o.s&&gy>=o.y&&gy<o.y+o.s)return o}return null}
 let selO=null;
-function removeObs(o){const d=OBS[o.t];payRes(d.res,d.cost,()=>{S.obs=S.obs.filter(x=>x!==o);S.obsCut=(S.obsCut||0)+1;const g=ri(0,6);S.gemGot+=g;burst(o.x+o.s/2,o.y+o.s/2,o.t==='rock'?'#8d877c':'#3b8f3a',18,10);smoke(o.x+o.s/2,o.y+o.s/2,6,5,'#cfc');sfx('crash');if(g){floatAt(o.x+o.s/2,o.y+o.s/2,30,'+'+g+' 竜晶石','#ff8aa0');setTimeout(()=>sfx('gem'),200)}selO=null;hideSel();save()})}
+function removeObs(o){const d=OBS[o.t];payRes(d.res,d.cost,()=>{S.obs=S.obs.filter(x=>x!==o);S.obsCut=(S.obsCut||0)+1;const g=ri(0,6);gainGem(g);burst(o.x+o.s/2,o.y+o.s/2,o.t==='rock'?'#8d877c':'#3b8f3a',18,10);smoke(o.x+o.s/2,o.y+o.s/2,6,5,'#cfc');sfx('crash');if(g){floatAt(o.x+o.s/2,o.y+o.s/2,30,'+'+g+' 竜晶石','#ff8aa0');setTimeout(()=>sfx('gem'),200)}selO=null;hideSel();save()})}
 function homeWallAt(gx,gy){return S.blds.some(b=>b.t==='wall'&&b.x===gx&&b.y===gy)}
 function pickB(sx,sy,list){let best=null,bk=-1;for(const b of list){if(b.dead)continue;const s=B[b.t].s,h=htOf(b);for(let z=0;z<=h;z+=6){const[gx,gy]=s2g(sx,sy,z);if(gx>=b.x&&gx<b.x+s&&gy>=b.y&&gy<b.y+s){const k=b.x+b.y+s;if(k>bk){bk=k;best=b}break}}}return best}
 function findSpot(t){const s=B[t].s;let[gx,gy]=s2g(W/2,H/2);gx=Math.round(gx-s/2);gy=Math.round(gy-s/2);for(let r=0;r<N;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;if(canPlace(t,gx+i,gy+j))return[gx+i,gy+j]}return null}
@@ -54,7 +54,7 @@ function collect(b,silent){const d=B[b.t],r=d.prod;if(!r||b.lv<1)return;const n=
  if(got<=0){if(!silent){toast((r==='gold'?'金庫':'マナタンク')+'がいっぱいです。強化するとたくさんためられます','bad');sfx('err')}return}
  b.st-=got;floatAt(b.x+d.s/2,b.y+d.s/2,htOf(b)+10,'+'+fmt(got),r==='gold'?'#ffd23f':'#7fdcff');flyRes(b,r);sfx('coin');updateHUD()}
 
-function payRes(res,amt,cb){if(res==='gem'){spendGem(amt);sfx('gem');cb();return}
+function payRes(res,amt,cb){if(res==='gem'){if(!hasGem(amt))return;spendGem(amt);sfx('gem');cb();return}
  if(amt>capOf(res)){toast((res==='gold'?'金庫':'マナタンク')+'の容量が足りません。先に強化しましょう','bad');sfx('err');return}
  if(S[res]>=amt){S[res]-=amt;cb();updateHUD();return}
  const short=amt-S[res],g=gemR(short);
