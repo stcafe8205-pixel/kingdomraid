@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b2a1a">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="キングダムレイド">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>キングダムレイド</title>
+<meta name="claude:search" content="横画面で遊ぶスマホ向けの村づくり＋攻撃型ストラテジーゲーム。斜め上から見た村に本陣・金鉱・防衛施設・壁を建ててレベルを上げ、剣士や弓兵、岩巨人などの兵を育ててコンピューターの村を攻め、星と資源を奪う。課金アイテムの竜晶石で時間短縮や資源交換ができる試作版。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--gold:#ffd23f;--mana:#58c9ff;--gem:#ff4f6d;--ok:#62d33f;--bad:#e8483b;--pan:#f5ecd6;--panb:#7a5230;--ink:#3a2512}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#13200f;font:500 15px/1.4 "M PLUS Rounded 1c",system-ui,sans-serif;color:#fff;touch-action:none;overscroll-behavior:none}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.o{position:fixed;z-index:5;pointer-events:none}
+.o *{pointer-events:auto}
+.t{font-family:"Dela Gothic One",sans-serif;font-weight:400;letter-spacing:.02em;-webkit-text-stroke:0;text-shadow:0 2px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000,1px 1px 0 #000,-1px 1px 0 #000}
+svg.i{width:1em;height:1em;vertical-align:-.15em;flex:none}
+/* top */
+#tl{left:calc(env(safe-area-inset-left) + 10px);top:8px;display:flex;gap:8px;align-items:center}
+.chip{display:flex;align-items:center;gap:6px;background:rgba(10,14,22,.72);border:2px solid rgba(255,255,255,.18);border-radius:12px;padding:4px 10px 4px 6px;font-size:16px}
+.chip svg.i{width:26px;height:26px}
+#lvbadge{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#7fd6ff,#1f6fc4 70%);border:3px solid #fff;font-size:17px}
+#tr{right:calc(env(safe-area-inset-right) + 10px);top:6px;display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+.bar{position:relative;display:flex;align-items:center;width:190px;height:28px}
+.bar .fill{position:absolute;left:14px;right:0;top:4px;bottom:4px;background:rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.25);border-radius:8px;overflow:hidden}
+.bar .fill i{display:block;height:100%;transition:width .3s}
+.bar .v{position:absolute;left:30px;right:34px;top:0;line-height:28px;font-size:15px;text-align:right}
+.bar .cap{position:absolute;left:34px;bottom:-9px;z-index:2;font-size:10px;color:#cfd6df;text-shadow:0 1px 0 #000}
+.bar svg.i{position:relative;z-index:1;width:30px;height:30px}
+.bar .plus{position:absolute;right:-2px;width:28px;height:28px;border-radius:8px;border:2px solid #2d6b12;background:linear-gradient(#8fe35a,#3fa51e);color:#fff;font:800 20px/22px sans-serif;text-align:center;cursor:pointer;z-index:2}
+#gold i{background:linear-gradient(#ffe680,#f0b41c)}#mana i{background:linear-gradient(#9fe2ff,#2c94e0)}#gems i{background:linear-gradient(#ff9aa9,#e0284c);width:100%}
+.sq{position:relative;width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.3);background:rgba(10,14,22,.72);display:grid;place-items:center;cursor:pointer;padding:0}.sq svg.i{width:30px;height:30px}.badge{position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;border-radius:10px;background:#e8483b;border:2px solid #fff;font-size:12px;display:none;place-items:center;padding:0 4px}
+#builders{left:50%;transform:translateX(-50%);top:8px}
+/* bottom buttons */
+.rb{width:78px;height:78px;border-radius:18px;border:3px solid #2a1a08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-size:14px;box-shadow:0 4px 0 #1a0f04,inset 0 2px 0 rgba(255,255,255,.35);transition:transform .08s}
+.rb:active{transform:translateY(3px);box-shadow:0 1px 0 #1a0f04}
+.rb svg.i{width:40px;height:40px}
+#bl{left:calc(env(safe-area-inset-left) + 12px);bottom:12px;display:flex;gap:10px;align-items:flex-end}
+#btnAttack{width:96px;height:96px;background:linear-gradient(#f9c94e,#d9861a);font-size:17px}
+#btnAttack svg.i{width:52px;height:52px}
+#btnArmy{background:linear-gradient(#a7d8ff,#4a8fd6)}
+#br{right:calc(env(safe-area-inset-right) + 12px);bottom:12px;display:flex;gap:10px;align-items:flex-end}
+#btnShop{width:96px;height:96px;background:linear-gradient(#9be36a,#3c9a24);font-size:17px}
+#btnShop svg.i{width:52px;height:52px}
+#btnGem{background:linear-gradient(#ffb0be,#d93a5a)}
+#btnSet{width:46px;height:46px;border-radius:12px;background:linear-gradient(#ccc,#888)}
+#btnSet svg.i{width:26px;height:26px}
+/* selection bar */
+#sel{left:50%;transform:translateX(-50%);bottom:10px;display:none;flex-direction:column;align-items:center;gap:6px}
+#selName{font-size:19px}
+#selBtns{display:flex;gap:8px}
+.ab{width:74px;height:74px;border-radius:16px;border:3px solid #2a1a08;background:linear-gradient(#fff6dc,#d8c49a);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 12px/1.15 "M PLUS Rounded 1c";cursor:pointer;box-shadow:0 4px 0 #1a0f04;text-align:center;padding:2px}
+.ab:active{transform:translateY(3px);box-shadow:0 1px 0 #1a0f04}
+.ab svg.i{width:30px;height:30px}
+.ab .c{display:flex;align-items:center;gap:2px;font-size:12px}
+.ab.g{background:linear-gradient(#a8f07a,#4cae2a);color:#fff}
+.ab.p{background:linear-gradient(#ffc0cc,#e24d6c);color:#fff}
+.ab.dis{filter:grayscale(.8) brightness(.8)}
+.ab.g .c,.ab.p .c{text-shadow:0 1px 0 #000}
+#place{left:50%;transform:translateX(-50%);bottom:14px;display:none;gap:16px}
+.cb{width:66px;height:66px;border-radius:50%;border:3px solid #fff;font:800 34px/1 sans-serif;color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.5)}
+.cb.y{background:radial-gradient(circle at 35% 30%,#9df26a,#2f8f17)}.cb.n{background:radial-gradient(circle at 35% 30%,#ff8a7a,#b5261a)}
+.cb.dis{filter:grayscale(1) brightness(.7)}
+/* battle hud */
+#bh{inset:0;display:none}
+#bhTL{position:absolute;left:calc(env(safe-area-inset-left) + 10px);top:8px;display:flex;flex-direction:column;gap:4px}
+#bhTL .nm{font-size:18px}
+#bhTL .lt{display:flex;align-items:center;gap:6px;font-size:16px}
+#bhTL .lt svg.i{width:24px;height:24px}
+#bhTC{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+#timer{font-size:26px}
+#timerL{font-size:11px;color:#ddd}
+#bhTR{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+#stars{display:flex;gap:2px}
+#stars svg{width:34px;height:34px}
+#pct{font-size:22px}
+#troopBar{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;display:flex;gap:6px;padding:6px;background:rgba(0,0,0,.45);border-radius:16px}
+.tc{position:relative;width:66px;height:78px;border-radius:12px;border:3px solid #3b2a14;background:linear-gradient(#ffe9b8,#d6a95c);cursor:pointer;overflow:hidden;box-shadow:0 3px 0 #1a0f04}
+.tc img{position:absolute;left:50%;bottom:2px;height:70px;transform:translateX(-50%);pointer-events:none}
+.tc b{position:absolute;left:4px;top:2px;font-size:16px;z-index:1}
+.tc.on{border-color:#fff;outline:3px solid var(--gold);transform:translateY(-6px)}
+.tc.zero{filter:grayscale(1) brightness(.6)}
+#btnEnd{position:absolute;left:calc(env(safe-area-inset-left) + 12px);bottom:14px;padding:12px 16px;border-radius:14px;border:3px solid #3a0c06;background:linear-gradient(#ff7d6b,#c72d1c);font-size:16px;cursor:pointer;box-shadow:0 4px 0 #2a0703}
+#btnNext{position:absolute;right:calc(env(safe-area-inset-right) + 12px);bottom:14px;padding:10px 16px;border-radius:14px;border:3px solid #3e2a00;background:linear-gradient(#ffe066,#e39c12);font-size:16px;cursor:pointer;box-shadow:0 4px 0 #2a1c00;display:flex;flex-direction:column;align-items:center}
+#btnNext span{display:flex;align-items:center;gap:3px;font-size:13px}
+#hint{position:absolute;left:50%;top:70px;transform:translateX(-50%);font-size:15px;background:rgba(0,0,0,.45);padding:4px 12px;border-radius:10px;white-space:nowrap}
+/* modals */
+#mod{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:10px calc(env(safe-area-inset-right) + 10px) 10px calc(env(safe-area-inset-left) + 10px)}
+.pn{position:relative;width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--pan);color:var(--ink);border:4px solid var(--panb);border-radius:18px;box-shadow:0 8px 0 rgba(0,0,0,.4);overflow:hidden}
+.pn h2{margin:0;padding:8px 52px 8px 16px;background:linear-gradient(#a26a3a,#7a4b22);font:400 22px/1.3 "Dela Gothic One";color:#fff;text-shadow:0 2px 0 #000}
+.pn .x{position:absolute;right:8px;top:6px;width:38px;height:38px;border-radius:10px;border:2px solid #fff;background:linear-gradient(#ff7d6b,#c72d1c);color:#fff;font:800 22px/1 sans-serif;cursor:pointer}
+.pb{padding:12px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.tabs{display:flex;gap:6px;padding:8px 12px 0;flex-wrap:wrap}
+.tab{padding:8px 14px;border-radius:10px 10px 0 0;background:#d9c7a0;border:2px solid var(--panb);border-bottom:0;font-weight:800;cursor:pointer;color:var(--ink)}
+.tab.on{background:#fff7e3}
+.row{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory;touch-action:pan-x}
+.card{flex:none;width:150px;scroll-snap-align:start;background:#fff7e3;border:3px solid #b9935f;border-radius:14px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative}
+.card:active{transform:scale(.97)}
+.card canvas,.card img{width:130px;height:104px;object-fit:contain}
+.card .nm{font-weight:800;font-size:15px}
+.card .sm{font-size:12px;color:#6b5236;display:flex;align-items:center;gap:4px}
+.card .cost{display:flex;align-items:center;gap:4px;font:400 16px "Dela Gothic One";color:#3a2512}
+.card .cost.no{color:var(--bad)}
+.card.lock{filter:grayscale(.9);opacity:.75}
+.card .lockt{position:absolute;left:6px;right:6px;top:60px;background:rgba(40,20,5,.85);color:#fff;font-size:11px;border-radius:8px;padding:3px;text-align:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 16px;border-radius:12px;border:3px solid #24520f;background:linear-gradient(#9be36a,#3c9a24);color:#fff;font:400 16px "Dela Gothic One";text-shadow:0 2px 0 #000;cursor:pointer;box-shadow:0 3px 0 #173a08}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #173a08}
+.btn.p{border-color:#6e0f22;background:linear-gradient(#ff9aae,#d93a5a);box-shadow:0 3px 0 #4a0716}
+.btn.y{border-color:#6e4b00;background:linear-gradient(#ffe066,#e39c12);box-shadow:0 3px 0 #4a3200}
+.btn.r{border-color:#6e0f06;background:linear-gradient(#ff7d6b,#c72d1c)}
+.btn.dis{filter:grayscale(1);opacity:.7}
+.btn svg.i{width:22px;height:22px}
+.info{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:14px;align-items:start}
+.info .pic{background:#fff7e3;border:3px solid #b9935f;border-radius:14px;display:grid;place-items:center;padding:6px}
+.info .pic canvas,.info .pic img{width:100%;max-height:170px;object-fit:contain}
+.st{display:flex;flex-direction:column;gap:6px}
+.st .r{display:grid;grid-template-columns:26px 8.5em minmax(0,1fr);align-items:center;gap:6px;font-size:14px}
+.st .r svg.i{width:22px;height:22px}
+.st .r b{font-weight:800}
+.st .r .nx{color:#2f8f17;font-weight:800}
+.st .meter{height:14px;background:#c9b48a;border-radius:7px;overflow:hidden;border:2px solid #8c6a3d}
+.st .meter i{display:block;height:100%;background:linear-gradient(#ffd23f,#e09a12)}
+.desc{font-size:14px;margin:8px 0 0;color:#5a4128}
+.q{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:62px;background:#e8d9b8;border-radius:12px;padding:6px;margin-top:8px}
+.q .qi{position:relative;width:52px;height:56px;background:#fff7e3;border:2px solid #b9935f;border-radius:10px;cursor:pointer}
+.q .qi img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain}
+.q .qi b{position:absolute;right:2px;bottom:0;font-size:13px}
+.q .qi .tm{position:absolute;left:0;right:0;top:-2px;text-align:center;font-size:10px;color:#fff;background:rgba(0,0,0,.5);border-radius:6px}
+.armyrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.cap{font:400 18px "Dela Gothic One";color:var(--ink)}
+.gems{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gp{background:linear-gradient(#fff,#f3e2c0);border:3px solid #b9935f;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.gp:active{transform:scale(.97)}
+.gp .n{font:400 18px "Dela Gothic One";color:#c41d43}
+.gp .yen{font:400 15px "Dela Gothic One";background:linear-gradient(#9be36a,#3c9a24);color:#fff;border-radius:10px;padding:4px 12px;text-shadow:0 1px 0 #000}
+.gp .tag{font-size:11px;background:#ff4f6d;color:#fff;border-radius:6px;padding:1px 6px}
+.note{font-size:12px;color:#6b5236}
+.stat{display:flex;gap:16px;flex-wrap:wrap;background:#e8d9b8;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+.stat b{font:400 17px "Dela Gothic One";color:#c41d43}
+/* result */
+.res{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px}
+.res .big{font:400 36px "Dela Gothic One";color:#fff;text-shadow:0 3px 0 #000}
+.res .stars{display:flex;gap:6px}
+.res .stars svg{width:70px;height:70px;transform:scale(0);animation:pop .5s forwards}
+@keyframes pop{60%{transform:scale(1.3)}to{transform:scale(1)}}
+.res .lo{display:flex;gap:18px;font:400 22px "Dela Gothic One";color:var(--ink);align-items:center}
+.res .lo span{display:flex;align-items:center;gap:4px}
+.res .lo svg.i{width:30px;height:30px}
+/* ad */
+#ad{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 40%,#3a2a6b,#0b0820)}
+#ad .ttl{font:400 28px "Dela Gothic One"}
+#ad .box{width:min(460px,80vw);height:150px;border-radius:16px;background:linear-gradient(135deg,#ff6a3d,#ffd23f);display:grid;place-items:center;color:#3a1500;font:400 24px "Dela Gothic One";animation:pulse 1s infinite alternate}
+@keyframes pulse{to{transform:scale(1.04)}}
+#ad .cd{font-size:16px;color:#ddd}
+/* toast */
+#guide{position:fixed;left:calc(env(safe-area-inset-left) + 6px);bottom:0;z-index:15;display:none;align-items:flex-end;gap:0;pointer-events:auto;cursor:pointer;transform:translateX(-120%);transition:transform .35s cubic-bezier(.2,1.3,.4,1)}#guide.on{transform:none}#guide img{height:min(62vh,250px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}#guide .gb{position:relative;margin:0 0 min(30vh,120px) -10px;max-width:min(340px,46vw);background:#fffdf5;color:#3a2210;border:3px solid #c9a46a;border-radius:16px;padding:8px 14px 6px;font-size:14px;line-height:1.5;box-shadow:0 6px 16px rgba(0,0,0,.35)}#guide .gb:before{content:"";position:absolute;left:-14px;bottom:18px;border:8px solid transparent;border-right:12px solid #c9a46a}#guide .gb b{display:block;font-size:12px;color:#c0392b}#guide .gb i{display:block;font-style:normal;font-size:10px;color:#a08060;text-align:right}
+#toast{left:50%;top:58px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:30}
+.ts{background:rgba(20,20,20,.82);border:2px solid rgba(255,255,255,.3);border-radius:12px;padding:6px 14px;font-size:15px;animation:tin .25s}
+.ts.ok{border-color:var(--ok)}.ts.bad{border-color:var(--bad)}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#rot{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#13200f;text-align:center;padding:20px}
+#rot svg{width:90px;height:90px;animation:rt 1.6s infinite}
+@keyframes rt{50%{transform:rotate(-90deg)}}
+html.rot body{position:fixed;top:0;left:0;transform-origin:0 0}
+#load{position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 40%,#2e5a2a,#0d170b)}
+#load .lg{font:400 clamp(40px,8vw,64px)/1 "Dela Gothic One";color:var(--gold);text-shadow:0 4px 0 #6b3d00,0 8px 20px rgba(0,0,0,.6)}
+#load .pr{width:260px;height:16px;border-radius:8px;background:rgba(0,0,0,.5);border:2px solid #fff;overflow:hidden}
+#load .pr i{display:block;height:100%;width:0;background:linear-gradient(#ffe680,#f0b41c);transition:width .2s}
+html.short .rb{width:64px;height:64px;font-size:12px}html.short .rb svg.i{width:32px;height:32px}html.short #btnAttack,html.short #btnShop{width:80px;height:80px;font-size:15px}html.short #btnAttack svg.i,html.short #btnShop svg.i{width:42px;height:42px}html.short .ab{width:64px;height:64px;font-size:11px}html.short .ab svg.i{width:24px;height:24px}html.short .bar{width:170px}html.short .tc{width:58px;height:68px}html.short .tc img{height:60px}html.short .card{width:132px}html.short .card canvas,html.short .card img{width:116px;height:88px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="load"><div class="lg">キングダムレイド</div><div class="pr"><i id="loadBar"></i></div><div id="loadTx" style="font-size:14px">読みこみ中…</div></div>
+<div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><div class="t" style="font-size:22px">スマホを横向きにしてください</div></div>
+
+<div id="home">
+ <div class="o" id="tl"><div id="lvbadge" class="t">1</div><div class="chip t"><span id="icTrophy"></span><span id="trophy">0</span></div><button class="sq" id="btnMis" aria-label="ミッション"></button><button class="sq" id="btnLog" aria-label="防衛の記録"></button></div>
+ <div class="o chip t" id="builders"></div>
+ <div class="o" id="tr">
+  <div class="bar" id="gold"><span class="ic"></span><div class="fill"><i></i></div><span class="cap"></span><span class="v t"></span></div>
+  <div class="bar" id="mana"><span class="ic"></span><div class="fill"><i></i></div><span class="cap"></span><span class="v t"></span></div>
+  <div class="bar" id="gems"><span class="ic"></span><div class="fill"><i></i></div><span class="v t">∞</span><button class="plus" id="gemPlus" aria-label="竜晶石ショップ">+</button></div>
+ </div>
+ <div class="o" id="bl"><button class="rb t" id="btnAttack"></button><button class="rb t" id="btnArmy"></button></div>
+ <div class="o" id="br"><button class="rb t" id="btnSet" aria-label="設定"></button><button class="rb t" id="btnGem"></button><button class="rb t" id="btnShop"></button></div>
+ <div class="o" id="sel"><div id="selName" class="t"></div><div id="selBtns"></div></div>
+</div>
+<div class="o" id="place"><button class="cb n" id="plNo" aria-label="やめる">✕</button><button class="cb y" id="plYes" aria-label="ここに建てる">✓</button></div>
+
+<div class="o" id="bh">
+ <div id="bhTL"><div class="nm t" id="enName"></div><div class="t" style="font-size:12px" id="ltLabel">奪える資源</div><div class="lt t" id="ltGold"></div><div class="lt t" id="ltMana"></div></div>
+ <div id="bhTC"><div id="timerL" class="t">攻撃開始まで</div><div id="timer" class="t">3:00</div></div>
+ <div id="bhTR"><div id="stars"></div><div id="pct" class="t">0%</div><div class="t" style="font-size:11px">全体の破壊率</div></div>
+ <div id="hint" class="t">建物から離れた場所をタップして兵を出そう（長押しで連続）</div>
+ <button id="btnEnd" class="t">攻撃終了</button>
+ <button id="btnNext" class="t">次の村へ<span id="nextCost"></span></button>
+ <div id="troopBar"></div>
+</div>
+
+<div id="guide"><img src="a/guide.webp" alt=""><div class="gb"><b>看板娘ミア</b><span id="guideTx"></span><i>タップで閉じる</i></div></div>
+<div id="mod"></div>
+<div id="ad"><div class="t" style="font-size:13px;color:#bbb">広告（想定）</div><div class="ttl t">ここに動画広告が流れます</div><div class="box">30秒の広告</div><div class="cd t" id="adCd"></div></div>
+<div class="o" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
+<script src="game.js"></script>
+<script>if('serviceWorker'in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
