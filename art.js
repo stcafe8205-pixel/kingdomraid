@@ -219,7 +219,7 @@ function drawHero(x,y,h,flip,alpha=1,t=0){X.save();X.globalAlpha*=alpha;glow(x,y
  sprite('sword',x,y,h,flip,1);
  const cx=x+(flip?3:-3)*h/80,cy=y-h*.97;X.fillStyle='#ffd23f';X.strokeStyle='#6b3d00';X.lineWidth=1.4;X.beginPath();X.moveTo(cx-h*.13,cy+h*.06);X.lineTo(cx-h*.14,cy-h*.06);X.lineTo(cx-h*.07,cy-h*.01);X.lineTo(cx,cy-h*.09);X.lineTo(cx+h*.07,cy-h*.01);X.lineTo(cx+h*.14,cy-h*.06);X.lineTo(cx+h*.13,cy+h*.06);X.closePath();X.fill();X.stroke();
  X.fillStyle='#ff3d64';X.beginPath();X.arc(cx,cy+h*.01,h*.022,0,7);X.fill();X.restore()}
-function drawObs(o,t){const x=o.x,y=o.y;{const im=IMG['o_'+o.t];if(im&&im.complete&&im.naturalWidth){const[bx,by]=P(x+o.s,y+o.s),w=o.s*TW*(o.t==='bush'?1.1:1.05),h=w*im.naturalHeight/im.naturalWidth;shadow(x,y,o.s);X.drawImage(im,bx-w/2,by-h+w*.04,w,h);return}}if(o.t==='tree'){shadow(x,y,2);tree(x+1,y+1,.9);ball(x+.4,y+1.5,4,.2,'#4a9a3a',.8)}
+function drawObs(o,t){const x=o.x,y=o.y;{const im=IMG['o_'+o.t];if(im&&im.complete&&im.naturalWidth){const[bx,by]=P(x+o.s,y+o.s),w=o.s*TW*({bush:1.05,rock:1.0,stump:1.0,mush:.8}[o.t]||1.05),h=w*im.naturalHeight/im.naturalWidth;shadow(x,y,o.s);X.drawImage(im,bx-w/2,by-h+w*.04,w,h);return}}if(o.t==='tree'){shadow(x,y,2);tree(x+1,y+1,.9);ball(x+.4,y+1.5,4,.2,'#4a9a3a',.8)}
  else if(o.t==='rock'){shadow(x,y,2);rock(x+.8,y+.9,14,.75,'#8d877c',o.id);rock(x+1.35,y+1.3,8,.55,'#9a948a',o.id+3);rock(x+.6,y+1.45,5,.35,'#7d776c',o.id+5);ball(x+1.5,y+.6,4,.1,'#4a9a3a')}
  else{bush(x+.5,y+.5,.6);ball(x+.4,y+.35,10,.08,'#ff7aa8');ball(x+.65,y+.5,12,.07,'#fff')}}
 /* ===== 木（マップの外） ===== */

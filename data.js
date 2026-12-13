@@ -124,7 +124,7 @@ const ACH=[
  {id:'spell3',n:'呪文を3回使う',g:20,p:()=>S.spellUse||0,m:3},
  {id:'hero3',n:'剣王ガルドをLv3にする',g:60,p:()=>S.hero?S.hero.lv:0,m:3},
  {id:'tro200',n:'トロフィーを200にする',g:100,p:()=>S.trophies,m:200}];
-const OBS={tree:{n:'大きな木',s:2,res:'mana',cost:100},rock:{n:'岩',s:2,res:'gold',cost:150},bush:{n:'しげみ',s:1,res:'mana',cost:30}};
+const OBS={tree:{n:'大きな木',s:2,res:'mana',cost:100},rock:{n:'岩',s:2,res:'gold',cost:150},bush:{n:'しげみ',s:1,res:'mana',cost:30},stump:{n:'切り株',s:1,res:'gold',cost:40},mush:{n:'きのこ',s:1,res:'mana',cost:20}};
 const TGN={any:'一番近い建物',def:'防衛施設',wall:'壁'};
 
 /* ===== 竜晶石 ===== */
