@@ -42,7 +42,7 @@ function occMap(list,skip){const o=new Int32Array(N*N);for(const b of list){if(b
 function canPlace(t,x,y,skip){const s=B[t].s;if(x<0||y<0||x+s>N||y+s>N)return false;const o=occMap(S.blds,skip);for(const ob of S.obs||[])for(let i=ob.x;i<ob.x+ob.s;i++)for(let j=ob.y;j<ob.y+ob.s;j++)if(i<N&&j<N)o[j*N+i]=-1;for(let i=x;i<x+s;i++)for(let j=y;j<y+s;j++)if(o[j*N+i])return false;return true}
 function pickObs(sx,sy){for(const z of[0,10,20,30,40]){const[gx,gy]=s2g(sx,sy,z);for(const o of S.obs)if(gx>=o.x&&gx<o.x+o.s&&gy>=o.y&&gy<o.y+o.s)return o}return null}
 let selO=null;
-function removeObs(o){const d=OBS[o.t];payRes(d.res,d.cost,()=>{S.obs=S.obs.filter(x=>x!==o);S.obsCut=(S.obsCut||0)+1;const g=ri(0,6);gainGem(g);burst(o.x+o.s/2,o.y+o.s/2,o.t==='rock'?'#8d877c':'#3b8f3a',18,10);smoke(o.x+o.s/2,o.y+o.s/2,6,5,'#cfc');sfx('crash');if(g){floatAt(o.x+o.s/2,o.y+o.s/2,30,'+'+g+' 竜晶石','#ff8aa0');setTimeout(()=>sfx('gem'),200)}selO=null;hideSel();save()})}
+function removeObs(o){const d=OBS[o.t];payRes(d.res,d.cost,()=>{S.obs=S.obs.filter(x=>x!==o);S.obsCut=(S.obsCut||0)+1;passAdd(3,'obs');const g=ri(0,6);gainGem(g);burst(o.x+o.s/2,o.y+o.s/2,o.t==='rock'?'#8d877c':'#3b8f3a',18,10);smoke(o.x+o.s/2,o.y+o.s/2,6,5,'#cfc');sfx('crash');if(g){floatAt(o.x+o.s/2,o.y+o.s/2,30,'+'+g+' 竜晶石','#ff8aa0');setTimeout(()=>sfx('gem'),200)}selO=null;hideSel();save()})}
 function homeWallAt(gx,gy){return S.blds.some(b=>b.t==='wall'&&b.x===gx&&b.y===gy)}
 function pickB(sx,sy,list){let best=null,bk=-1;for(const b of list){if(b.dead)continue;const s=B[b.t].s,h=htOf(b);for(let z=0;z<=h;z+=6){const[gx,gy]=s2g(sx,sy,z);if(gx>=b.x&&gx<b.x+s&&gy>=b.y&&gy<b.y+s){const k=b.x+b.y+s;if(k>bk){bk=k;best=b}break}}}return best}
 function findSpot(t){const s=B[t].s;let[gx,gy]=s2g(W/2,H/2);gx=Math.round(gx-s/2);gy=Math.round(gy-s/2);for(let r=0;r<N;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;if(canPlace(t,gx+i,gy+j))return[gx+i,gy+j]}return null}
@@ -50,7 +50,7 @@ function findSpot(t){const s=B[t].s;let[gx,gy]=s2g(W/2,H/2);gx=Math.round(gx-s/2
 function select(b){sel=b?b.id:null;moving=null;if(b)showSel(b);else hideSel()}
 const selB=()=>sel&&S.blds.find(b=>b.id===sel);
 
-function collect(b,silent){const d=B[b.t],r=d.prod;if(!r||b.lv<1)return;const n=Math.floor(b.st);if(n<1)return;const got=gain(r,n);
+function collect(b,silent){const d=B[b.t],r=d.prod;if(!r||b.lv<1)return;const n=Math.floor(b.st);if(n<1)return;const got=gain(r,n);if(got>0)passAdd(1,'col');
  if(got<=0){if(!silent){toast((r==='gold'?'金庫':'マナタンク')+'がいっぱいです。強化するとたくさんためられます','bad');sfx('err')}return}
  b.st-=got;floatAt(b.x+d.s/2,b.y+d.s/2,htOf(b)+10,'+'+fmt(got),r==='gold'?'#ffd23f':'#7fdcff');flyRes(b,r);sfx('coin');updateHUD()}
 
@@ -88,7 +88,7 @@ function trainFinish(){const g=gemT(trainLeft());spendGem(g);for(const k of S.qu
 
 /* 時間の進み */
 function tick(){const t=now(),dt=clamp(t-S.last,0,86400*14);S.last=t;
- for(const b of S.blds){if(b.up&&t>=b.up){b.lv++;b.up=0;b.from=0;if(mode==='home'){toast(`${B[b.t].n}が Lv${b.lv} になりました！`,'ok');sfx('done');burst(b.x+B[b.t].s/2,b.y+B[b.t].s/2,'#ffe27a',22)}if(sel===b.id)showSel(b)}
+ for(const b of S.blds){if(b.up&&t>=b.up){b.lv++;b.up=0;b.from=0;passAdd(5,'bld');if(mode==='home'){toast(`${B[b.t].n}が Lv${b.lv} になりました！`,'ok');sfx('done');burst(b.x+B[b.t].s/2,b.y+B[b.t].s/2,'#ffe27a',22)}if(sel===b.id)showSel(b)}
   const d=B[b.t];if(d.prod&&b.lv>0&&!b.up)b.st=Math.min(d.store[b.lv],b.st+d.rate[b.lv]*dt)}
  tickExtra(t,dt);
  let g=0;while(S.queue.length&&g++<500){if(!S.trainEnd)S.trainEnd=t+TR[S.queue[0]].time;if(t<S.trainEnd)break;const k=S.queue.shift();S.army[k]=(S.army[k]||0)+1;S.trainEnd=S.queue.length?S.trainEnd+TR[S.queue[0]].time:0}}
@@ -296,7 +296,7 @@ function endBattle(){if(BT.over)return;BT.over=true;BT.hold=null;
   const r={def:1,win,stars:BT.stars,pct:BT.pct,gold:lg,mana:lm,tro:dt,name:BT.name};if(BT.fast)showResult(r);else setTimeout(()=>showResult(r),500);return}
  const g=gain('gold',Math.floor(BT.got.gold)),m=gain('mana',Math.floor(BT.got.mana));S.lootG=(S.lootG||0)+g;
  if(BT.heroU&&S.hero)S.hero.hp=clamp(BT.heroU.hp/BT.heroU.max,0,1);
- const win=BT.stars>0,dt=win?[0,8,16,26][BT.stars]+ri(0,6):-ri(5,10);S.trophies=Math.max(0,S.trophies+dt);S.attacks++;if(win)S.wins++;if(BT.stars===3)S.st3=(S.st3||0)+1;save();sfx(win?'win':'lose');
+ const win=BT.stars>0,dt=win?[0,8,16,26][BT.stars]+ri(0,6):-ri(5,10);S.trophies=Math.max(0,S.trophies+dt);S.attacks++;if(win)S.wins++;passAdd(10+5*BT.stars,'atk');if(BT.stars===3)S.st3=(S.st3||0)+1;save();sfx(win?'win':'lose');
  setTimeout(()=>showResult({win,stars:BT.stars,pct:BT.pct,gold:g,mana:m,tro:dt}),500)}
 function canAttack(){return armySpace()>0||(S.hero&&!S.hero.up&&S.hero.hp>.05)}
 function goBattle(){guideHide();if(!canAttack()){toast('兵がいません。先に兵を訓練しましょう','bad');sfx('err');openTrain();return}
@@ -407,7 +407,7 @@ function loadImgs(cb){const L=[['sword','a/sword.webp'],['archer','a/archer.webp
 function boot(){S=load();resize();makeDeco();tick();
  loadImgs(()=>{if(IMG.grass){grassPat=ctx.createPattern(IMG.grass,'repeat');try{grassPat.setTransform(new DOMMatrix().scale(.62))}catch(e){}}
   initUI();lookAt(15,15,fitZ()*2);showHomeHUD();updateHUD();const ld=document.getElementById('load');ld.style.transition='opacity .4s';ld.style.opacity=0;setTimeout(()=>ld.remove(),450);
-  initDaily();checkRaid();if(!S.hello){S.hello=1;setTimeout(()=>guideSay('はじめまして、王さま！看板娘のミアです。<br>建物をタップすると強化できますよ。兵がそろったら左下の「攻撃」へ！',10000),700)}else if(!S.pendingRaid&&!document.querySelector('#mod.on,#mod[style*="flex"]')){if(dlyCan())setTimeout(()=>openDaily(()=>setTimeout(guideHello,300)),700);else setTimeout(guideHello,900)}requestAnimationFrame(loop);cloudInit(()=>{tick();select(null);endPlace();if(mode==='home'){updateHUD()}toast('クラウドのセーブを読みこみました','ok')})})}
+  initDaily();initPass();checkRaid();if(!S.hello){S.hello=1;setTimeout(()=>guideSay('はじめまして、王さま！看板娘のミアです。<br>建物をタップすると強化できますよ。兵がそろったら左下の「攻撃」へ！',10000),700)}else if(!S.pendingRaid&&!document.querySelector('#mod.on,#mod[style*="flex"]')){if(dlyCan())setTimeout(()=>openDaily(()=>setTimeout(guideHello,300)),700);else setTimeout(guideHello,900)}requestAnimationFrame(loop);cloudInit(()=>{tick();select(null);endPlace();if(mode==='home'){updateHUD()}toast('クラウドのセーブを読みこみました','ok')})})}
 addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{tick();checkRaid()}});
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden&&CL.ready){CL.t=0;cloudSave(JSON.stringify(S),true)}});

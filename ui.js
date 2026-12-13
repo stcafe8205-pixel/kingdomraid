@@ -83,15 +83,24 @@ function renderGemShop(){const body=$('shopBody'),yen=Math.round(S.gemSpent*YEN_
  body.innerHTML=`<div class="stat"><span>持っている竜晶石 <b>${S.dev?'∞':fmt(S.gems)}</b></span><span>使った数 <b>${fmt(S.gemSpent)}</b> 個（約 <b>¥${fmt(yen)}</b> 相当）</span><span>想定の課金額 <b>¥${fmt(S.yen)}</b></span><span>広告視聴 <b>${S.ads}</b> 回</span></div>
  <div class="gems" id="packs"></div>
  <h3 style="margin:14px 0 6px">資源を竜晶石で買う</h3><div class="gems" id="resBuy"></div>
- <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn y" id="watchAd">${IC.ad} 広告を見て竜晶石を5個もらう</button><span class="note">値段は想定です。実際のお金は動きません。</span></div>`;
+ <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn y" id="watchAd">${IC.ad} 広告を見て竜晶石を5個もらう</button><span class="note">今日あと <b>${adLeft()}</b> 回</span><span class="note">値段は想定です。実際のお金は動きません。</span></div>`;
  $('packs').innerHTML=PACKS.map((p,i)=>`<div class="gp" data-p="${i}">${p.tag?`<span class="tag">${p.tag}</span>`:'<span class="tag" style="visibility:hidden">-</span>'}${gemPile(i)}<div class="n">${fmt(p.n)} 個</div><div class="yen">¥${fmt(p.y)}</div></div>`).join('');
  const rb=[];for(const r of['gold','mana']){const c=capOf(r);for(const[lab,f]of[['10%',.1],['50%',.5],['満タン',1]]){const amt=Math.max(0,Math.floor(f===1?c-S[r]:c*f));const ok=amt>0&&S[r]+amt<=c;rb.push(`<div class="gp" data-r="${r}" data-a="${amt}" style="${ok?'':'opacity:.5'}">${IC[r].replace('class="i"','class="i" style="width:44px;height:44px"')}<div class="n" style="color:#3a2512">${RN[r]} ${lab}</div><div style="font-size:13px">+${fmt(amt)}</div><div class="yen" style="background:linear-gradient(#ff9aae,#d93a5a)">${IC.gem} ${gemR(amt)}</div></div>`)}}
  $('resBuy').innerHTML=rb.join('');
- $('packs').onclick=e=>{const p=e.target.closest('[data-p]');if(!p)return;const pk=PACKS[+p.dataset.p];confirmBox(`竜晶石 ${fmt(pk.n)} 個を <b>¥${fmt(pk.y)}</b> で購入しますか？<br><span style="font-size:12px">（想定の購入画面です。実際のお金は動きません）</span>`,null,()=>{S.yen+=pk.y;gainGem(pk.n);sfx('gem');toast(`竜晶石 ${fmt(pk.n)} 個を購入しました（想定）`,'ok');save();renderGemShop()})};
+ $('packs').onclick=e=>{const p=e.target.closest('[data-p]');if(!p)return;buyGem(PACKS[+p.dataset.p],renderGemShop)};
  $('resBuy').onclick=e=>{const p=e.target.closest('[data-r]');if(!p)return;const r=p.dataset.r,a=+p.dataset.a;if(a<=0||S[r]+a>capOf(r)){toast('もういっぱいです','bad');return}const g=gemR(a);confirmBox(`竜晶石 <b>${g}</b> 個で ${RN[r]} を ${fmt(a)} 買いますか？`,g,()=>{spendGem(g);gain(r,a);sfx('coin');updateHUD();save();renderGemShop()})};
  $('watchAd').onclick=()=>playAd(5)}
 function gemPile(i){const n=Math.min(6,i+1);let s='<svg viewBox="0 0 120 64" style="width:120px;height:64px">';for(let k=0;k<n;k++){const x=60+(k-(n-1)/2)*15,y=34-(k%2)*10;s+=`<g transform="translate(${x-19} ${y-22}) scale(1.2)">${IC.gem.replace(/^<svg[^>]*>/,'').replace('</svg>','')}</g>`}return s+'</svg>'}
-function playAd(n){const a=$('ad');a.style.display='flex';let c=5;$('adCd').textContent=`あと ${c} 秒（試作なので5秒）`;sfx('tap');const iv=setInterval(()=>{c--;if(c>0){$('adCd').textContent=`あと ${c} 秒（試作なので5秒）`;return}clearInterval(iv);a.style.display='none';S.ads++;gainGem(n);sfx('gem');toast(`広告を見て竜晶石を ${n} 個もらいました`,'ok');save();if($('shopBody'))renderGemShop()},1000)}
+/* ===== 広告と購入の差し込み口（アプリ版ではここを AdMob / ストア課金に差し替える） ===== */
+const AD_MAX=8;
+function adDay(){if(!S.adDay||S.adDay.d!==dToday())S.adDay={d:dToday(),n:0};return S.adDay}
+function adLeft(){return Math.max(0,AD_MAX-adDay().n)}
+function adShow(onDone){if(adLeft()<=0){toast('今日の広告はここまで。また明日！','bad');sfx('err');return false}
+ if(window.KR_NATIVE&&KR_NATIVE.showRewardAd){KR_NATIVE.showRewardAd(ok=>{if(ok){adDay().n++;S.ads++;onDone();save()}});return true}
+ const a=$('ad');a.style.display='flex';let c=3;$('adCd').textContent=`あと ${c} 秒（試作なので3秒）`;sfx('tap');const iv=setInterval(()=>{c--;if(c>0){$('adCd').textContent=`あと ${c} 秒（試作なので3秒）`;return}clearInterval(iv);a.style.display='none';adDay().n++;S.ads++;onDone();save()},1000);return true}
+function buyGem(pk,onDone){if(window.KR_NATIVE&&KR_NATIVE.buy){KR_NATIVE.buy(pk.id||('gems_'+pk.n),ok=>{if(ok){S.yen+=pk.y;gainGem(pk.n);save();onDone&&onDone()}});return}
+ confirmBox(`竜晶石 ${fmt(pk.n)} 個を <b>¥${fmt(pk.y)}</b> で購入しますか？<br><span style="font-size:12px">（想定の購入画面です。実際のお金は動きません）</span>`,null,()=>{S.yen+=pk.y;gainGem(pk.n);sfx('gem');toast(`竜晶石 ${fmt(pk.n)} 個を購入しました（想定）`,'ok');save();onDone&&onDone()})}
+function playAd(n){adShow(()=>{gainGem(n);sfx('gem');toast(`広告を見て竜晶石を ${n} 個もらいました`,'ok');if($('shopBody'))renderGemShop()})}
 
 /* --- 兵の訓練 --- */
 let trainTab='troop';
@@ -160,9 +169,9 @@ function raidNotice(){if(!S.pendingRaid||mode!=='home'||$('mod').style.display==
 function openSettings(){openModal('設定',`<div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start"><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn${S.sound?'':' r'}" id="sSnd">効果音：${S.sound?'オン':'オフ'}</button><button class="btn${S.music?'':' r'}" id="sMus">BGM：${S.music?'オン':'オフ'}</button></div>
  <div class="stat" style="width:100%"><span>攻撃回数 <b>${S.attacks}</b></span><span>勝利 <b>${S.wins}</b></span><span>防衛成功 <b>${S.defWins||0}</b></span><span>トロフィー <b>${fmt(S.trophies)}</b></span><span>使った竜晶石 <b>${fmt(S.gemSpent)}</b></span></div>
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="sExp">引っ越しコードを出す</button><button class="btn" id="sImp">引っ越しコードで読みこむ</button></div>
- ${S.dev?'<button class="btn y" id="sRaid">テスト：今すぐ村を攻めてもらう</button>':''}<button class="btn" id="sDev">${S.dev?'開発者モードを終わる':'開発者モード'}</button>
+ ${S.dev?'<button class="btn y" id="sRaid">テスト：今すぐ村を攻めてもらう</button>':''}<button class="btn y" id="sRec">🎬 SNS用に15秒録画</button><button class="btn" id="sDev">${S.dev?'開発者モードを終わる':'開発者モード'}</button>
  <button class="btn r" id="sReset">データを最初からにする</button><p class="note">キングダムレイド 試作版。アプリを3分以上閉じていると、敵が攻めてくることがあります。</p></div>`);
- $('sExp').onclick=openExport;$('sImp').onclick=openImport;$('sSnd').onclick=()=>{S.sound=!S.sound;save();openSettings()};$('sMus').onclick=()=>{S.music=!S.music;ac();save();openSettings()};$('sDev').onclick=openDev;if($('sRaid'))$('sRaid').onclick=()=>{S.pendingRaid=true;modalClose=null;closeModal();setTimeout(raidNotice,300)};
+ $('sExp').onclick=openExport;$('sImp').onclick=openImport;$('sSnd').onclick=()=>{S.sound=!S.sound;save();openSettings()};$('sMus').onclick=()=>{S.music=!S.music;ac();save();openSettings()};$('sDev').onclick=openDev;$('sRec').onclick=()=>{closeModal();startRec(15)};if($('sRaid'))$('sRaid').onclick=()=>{S.pendingRaid=true;modalClose=null;closeModal();setTimeout(raidNotice,300)};
  $('sReset').onclick=()=>confirmBox('村・兵・資源をすべて消して最初からにしますか？',null,()=>{S=newState();save();closeModal();select(null);lookAt(15,15);updateHUD();toast('最初からになりました','ok')})}
 /* --- 戦闘のHUD --- */
 function showBattleHUD(){$('home').style.display='none';$('place').style.display='none';$('bh').style.display='block';const def=BT.side==='def';
@@ -187,8 +196,8 @@ function showResult(r){const def=r.def;const title=def?(r.win?'防衛成功！':
  const lo=def?`<span>${IC.gold} -${fmt(r.gold)}</span><span>${IC.mana} -${fmt(r.mana)}</span>`:`<span>${IC.gold} ${fmt(r.gold)}</span><span>${IC.mana} ${fmt(r.mana)}</span>`;
  const box=`<div class="res">${def?`<div class="cap" style="font-size:15px">${esc(r.name)}の攻撃</div>`:''}<div class="big">${title}</div><div class="stars">${[0,1,2].map(i=>IC.star(i<r.stars).replace('<svg',`<svg style="animation-delay:${.2+i*.3}s"`)).join('')}</div>
  <div class="cap">${def?'村の破壊率':'全体の破壊率'} ${r.pct}%</div><div class="lo">${lo}<span>${IC.trophy} ${r.tro>0?'+':''}${r.tro}</span></div>
- ${!def&&BT&&(r.gold<Math.floor(BT.got.gold)||r.mana<Math.floor(BT.got.mana))?'<div class="note">保管庫がいっぱいで、一部の資源は持ち帰れませんでした</div>':''}<button class="btn" id="rHome" style="margin-top:6px">村に帰る</button></div>`;
- openModal(def?'防衛の結果':r.win?'攻撃成功':'攻撃失敗',box,()=>goHome());$('mod').querySelector('.pn').style.width='min(520px,100%)';$('rHome').onclick=closeModal;if(r.win)confetti()}
+ ${!def&&BT&&(r.gold<Math.floor(BT.got.gold)||r.mana<Math.floor(BT.got.mana))?'<div class="note">保管庫がいっぱいで、一部の資源は持ち帰れませんでした</div>':''}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px">${!def&&(r.gold+r.mana)>0?`<button class="btn y" id="rDbl">${IC.ad} 広告で戦利品2倍 <small>(今日あと${adLeft()}回)</small></button>`:''}<button class="btn" id="rHome">村に帰る</button></div></div>`;
+ openModal(def?'防衛の結果':r.win?'攻撃成功':'攻撃失敗',box,()=>goHome());$('mod').querySelector('.pn').style.width='min(520px,100%)';$('rHome').onclick=closeModal;if($('rDbl'))$('rDbl').onclick=()=>adShow(()=>{const g=gain('gold',r.gold),m=gain('mana',r.mana);S.lootG=(S.lootG||0)+g;sfx('coin');updateHUD();toast(`戦利品2倍！ +${fmt(g)} ゴールド / +${fmt(m)} マナ`+(g<r.gold||m<r.mana?'（入りきらない分はあふれました）':''),'ok');const b=$('rDbl');if(b){b.disabled=true;b.style.opacity=.5;b.innerHTML='2倍にしました！'}});if(r.win)confetti()}
 function confetti(){const m=$('mod');for(let i=0;i<60;i++){const d=document.createElement('i');const c=['#ffd23f','#ff4f6d','#58c9ff','#62d33f','#fff'][i%5];d.style.cssText=`position:absolute;left:${Math.random()*100}%;top:-20px;width:${6+Math.random()*6}px;height:${10+Math.random()*8}px;background:${c};border-radius:2px;pointer-events:none;z-index:2`;m.appendChild(d);d.animate([{transform:`translate(0,0) rotate(0)`},{transform:`translate(${(Math.random()-.5)*200}px,${innerHeight+40}px) rotate(${Math.random()*900}deg)`}],{duration:1800+Math.random()*1800,delay:Math.random()*500,easing:'cubic-bezier(.3,.6,.6,1)',fill:'forwards'});setTimeout(()=>d.remove(),4500)}}
 /* --- 毎フレーム少しずつ更新 --- */
 let achAcc=0;
@@ -229,9 +238,47 @@ function openDaily(after){const st=dlyState(),can=dlyCan(),cur=st.d;
   return `<div class="dt${now?' now':''}${got?' got':''}${i===6?' big':''}"><div class="dd">${i+1}日目</div><img src="a/${ic}.webp" alt=""><div class="dn">${fmt(dlyAmt(i))}</div>${got?'<div class="dc">✓</div>':''}</div>`}).join('');
  openModal('毎日のごほうび',`<p class="dl-note">毎日ひらくと1つもらえます。休んでもリセットされません。7日目は竜晶石たっぷり！</p><div class="dgrid">${tiles}</div><div style="text-align:center;margin-top:12px">${can?'<button class="btn y" id="dlyGo" style="min-width:180px">受け取る</button>':'<div class="dl-note">今日の分は受け取りずみ。また明日！</div>'}</div>`,after);
  if(can)$('dlyGo').onclick=()=>{const i=st.d,[r]=DLY[i],n=dlyAmt(i);let got;if(r==='gems'){gainGem(n);got=n}else got=gain(r,n);
-  st.d=(i+1)%7;st.last=dToday();save();updateHUD();dlyBadge();sfx(r==='gems'?'gem':'coin');
+  st.d=(i+1)%7;st.last=dToday();passAdd(5,'daily');save();updateHUD();dlyBadge();sfx(r==='gems'?'gem':'coin');
   toast(got<n?`${fmt(got)} 受け取りました（倉庫がいっぱいの分はあふれました）`:`${r==='gems'?'竜晶石':r==='gold'?'ゴールド':'マナ'} ${fmt(n)} ゲット！`,'ok');closeModal()}}
 (function(){const st=document.createElement('style');st.textContent=`.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.dt{position:relative;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);border-radius:12px;padding:6px 4px;text-align:center;opacity:.75}.dt img{width:44px;height:44px;object-fit:contain;display:block;margin:2px auto}.dt.big{grid-column:span 1;background:linear-gradient(#7a3fd0,#4a2390);border-color:#ffd23f;opacity:.9;color:#fff}.dt{background:rgba(120,80,30,.08);border-color:rgba(120,80,30,.25)}.dt.big{background:linear-gradient(#7a3fd0,#4a2390)}.dt.now{opacity:1;border-color:#ffd23f;box-shadow:0 0 14px #ffd23f;animation:dpulse 1s ease-in-out infinite alternate}.dt.got{opacity:.45}.dd{font-size:12px}.dn{font-size:15px}.dc{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;color:#6f6;text-shadow:0 2px 0 #000}.dl-note{margin:0 0 8px;font-size:13px;opacity:.85;text-align:center}@keyframes dpulse{to{transform:scale(1.06)}}@media (prefers-reduced-motion:reduce){.dt.now{animation:none}}`;document.head.appendChild(st)})();
 function initDaily(){const tl=$('tl');if(!tl||$('btnDly'))return;const b=document.createElement('button');b.className='sq';b.id='btnDly';b.setAttribute('aria-label','毎日のごほうび');
  b.innerHTML='<svg class="i" viewBox="0 0 32 32"><rect x="5" y="13" width="22" height="15" rx="2" fill="#e8483b" stroke="#3a1206" stroke-width="2"/><rect x="3" y="9" width="26" height="6" rx="2" fill="#ff6a5a" stroke="#3a1206" stroke-width="2"/><rect x="14" y="9" width="4" height="19" fill="#ffd23f" stroke="#3a1206" stroke-width="1.5"/><path d="M16 9c-3-6-9-5-7-1 1 2 5 1 7 1zm0 0c3-6 9-5 7-1-1 2-5 1-7 1z" fill="#ffd23f" stroke="#3a1206" stroke-width="1.5"/></svg><span id="dlyBadge" class="badge t">!</span>';
  b.onclick=()=>{sfx('tap');openDaily()};tl.insertBefore(b,$('btnMis'));dlyBadge()}
+
+// ===== 王国パス（28日シーズン） =====
+const PASS_EPOCH=new Date(2026,11,13).getTime(),PASS_LEN=28*86400000,PASS_STEP=50,PASS_N=20;
+const PASS_RW=Array.from({length:PASS_N},(_,i)=>i===PASS_N-1?['gems',250]:i%5===4?['gems',30]:i%2===0?['gold',800+i*150]:['mana',800+i*150]);
+function passSeason(){return Math.floor((Date.now()-PASS_EPOCH)/PASS_LEN)+1}
+function passSt(){const s=passSeason();if(!S.pass||S.pass.s!==s)S.pass={s,pts:0,got:[]};return S.pass}
+function passTier(){return Math.min(PASS_N,Math.floor(passSt().pts/PASS_STEP))}
+function passCanClaim(){const p=passSt(),t=passTier();for(let i=0;i<t;i++)if(!p.got.includes(i))return true;return false}
+function passAmt(i){const[r,n]=PASS_RW[i];return r==='gems'?n:Math.round(n*Math.max(1,hqLv())/2)*2}
+function passAdd(n,why){if(!S)return;const p=passSt(),before=passTier();p.pts+=n;const after=passTier();if(after>before&&mode==='home'){toast(`王国パス ${after}段目に到達！ごほうびを受け取れます`,'ok');sfx('star')}passBadge()}
+function passBadge(){const b=$('passBadge');if(b)b.style.display=passCanClaim()?'grid':'none'}
+function passDaysLeft(){return Math.ceil((PASS_EPOCH+passSeason()*PASS_LEN-Date.now())/86400000)}
+function openPass(){const p=passSt(),t=passTier(),pct=t>=PASS_N?100:Math.round((p.pts%PASS_STEP)/PASS_STEP*100);
+ const tiles=PASS_RW.map(([r],i)=>{const got=p.got.includes(i),can=i<t&&!got,ic=r==='gems'?'i_gem':'i_'+r;return `<div class="pt${can?' can':''}${got?' got':''}${i===PASS_N-1?' last':''}" data-i="${i}"><div class="pl">${i+1}</div><img src="a/${ic}.webp" alt=""><div class="pn2">${fmt(passAmt(i))}</div><button class="btn${can?' y':''}" data-c="${i}" ${can?'':'disabled'}>${got?'✓':can?'受取':'🔒'}</button></div>`}).join('');
+ openModal(`王国パス シーズン${p.s}`,`<div class="pass-h"><span>のこり <b>${passDaysLeft()}</b> 日</span><span><b>${Math.min(t,PASS_N)}</b> / ${PASS_N} 段</span><span>ポイント <b>${fmt(p.pts)}</b></span></div><div class="pbar"><i style="width:${t>=PASS_N?100:pct}%"></i></div><div class="pass-note">攻撃・星・資源の回収・建物の完成・障害物の撤去・毎日のごほうびでポイントがたまります（${PASS_STEP}ポイントで1段）</div><div class="prow" id="prow">${tiles}</div>`);
+ const row=$('prow'),first=row.querySelector('.can')||row.children[Math.min(t,PASS_N-1)];if(first)row.scrollLeft=Math.max(0,first.offsetLeft-row.clientWidth/2+first.clientWidth/2);
+ row.onclick=e=>{const b=e.target.closest('[data-c]');if(!b||b.disabled)return;const i=+b.dataset.c,[r]=PASS_RW[i],n=passAmt(i);if(p.got.includes(i)||i>=passTier())return;
+  let got;if(r==='gems'){gainGem(n);got=n}else got=gain(r,n);p.got.push(i);save();updateHUD();sfx(r==='gems'?'gem':'coin');toast(got<n?`${fmt(got)} 受け取りました（倉庫がいっぱいの分はあふれました）`:`${r==='gems'?'竜晶石':r==='gold'?'ゴールド':'マナ'} ${fmt(n)} ゲット！`,'ok');passBadge();const sl=row.scrollLeft;openPass();$('prow').scrollLeft=sl}}
+(function(){const st=document.createElement('style');st.textContent=`.pass-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}.pbar{height:14px;border-radius:7px;background:rgba(120,80,30,.2);overflow:hidden;margin:6px 0}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#e0861a)}.pass-note{font-size:12px;opacity:.8;margin-bottom:6px}.prow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px}.pt{flex:0 0 92px;scroll-snap-align:center;background:rgba(120,80,30,.08);border:2px solid rgba(120,80,30,.25);border-radius:12px;padding:6px;text-align:center;opacity:.7}.pt.can{opacity:1;border-color:#ffd23f;box-shadow:0 0 10px #ffd23f}.pt.got{opacity:.45}.pt.last{background:linear-gradient(#7a3fd0,#4a2390);color:#fff;opacity:.95}.pt img{width:40px;height:40px;object-fit:contain;display:block;margin:2px auto}.pl{font-size:12px}.pn2{font-size:14px}.pt .btn{padding:4px 8px;font-size:13px;min-height:34px;width:100%}.pt .btn[disabled]{filter:grayscale(1);opacity:.55}`;document.head.appendChild(st)})();
+function initPass(){const tl=$('tl');if(!tl||$('btnPass'))return;const b=document.createElement('button');b.className='sq';b.id='btnPass';b.setAttribute('aria-label','王国パス');
+ b.innerHTML='<svg class="i" viewBox="0 0 32 32"><path d="M4 24 6 10l6 6 4-9 4 9 6-6 2 14z" fill="#ffd23f" stroke="#5a3a06" stroke-width="2" stroke-linejoin="round"/><rect x="4" y="23" width="24" height="5" rx="1.5" fill="#e0a52a" stroke="#5a3a06" stroke-width="2"/><circle cx="16" cy="18" r="2.2" fill="#e8483b"/></svg><span id="passBadge" class="badge t">!</span>';
+ b.onclick=()=>{sfx('tap');openPass()};tl.insertBefore(b,$('btnMis'));passBadge()}
+
+// ===== SNS用の録画 =====
+let REC=null;
+function startRec(sec){if(REC)return;const cv=$('cv');if(!cv.captureStream||!window.MediaRecorder){toast('この端末では録画できません','bad');return}
+ const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'],type=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+ let rec;try{rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type,videoBitsPerSecond:6e6}:undefined)}catch(e){toast('録画を始められませんでした','bad');return}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ const tag=document.createElement('div');tag.id='recTag';tag.style.cssText='position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:60;background:rgba(200,30,30,.9);color:#fff;border-radius:20px;padding:6px 14px;font-weight:800;display:flex;gap:10px;align-items:center';document.body.appendChild(tag);
+ let left=sec;const draw=()=>{tag.innerHTML=`● 録画中 ${left}秒 <button class="btn" style="padding:2px 10px;min-height:30px;font-size:13px">止める</button>`;tag.querySelector('button').onclick=()=>stop()};draw();
+ const iv=setInterval(()=>{left--;if(left<=0)stop();else draw()},1000);
+ function stop(){if(rec.state!=='recording')return;clearInterval(iv);rec.stop()}
+ rec.onstop=()=>{tag.remove();REC=null;const blob=new Blob(chunks,{type:rec.mimeType||type||'video/webm'});const url=URL.createObjectURL(blob),ext=(blob.type.includes('mp4')?'mp4':'webm');
+  const inApp=!/github\.io$/.test(location.hostname)&&location.hostname!=='localhost';
+  openModal('録画できました',`<video src="${url}" controls playsinline autoplay muted loop style="width:100%;max-height:52vh;border-radius:10px;background:#000"></video><div style="display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap"><a class="btn y" id="recDl" href="${url}" download="kingdomraid.${ext}" style="text-decoration:none">保存する</a><button class="btn" id="recAgain">もう一度録る</button></div><p class="note" style="text-align:center;margin:8px 0 0">${inApp?'この画面では保存できないことがあります。スマホで遊ぶURL（ホーム画面のアプリ）から録ると保存できます。':'保存した動画を TikTok・ショート・リールに投稿できます。'+(ext==='webm'?'（iPhoneの写真に入らない時は、ファイルアプリに保存されています）':'')}</p>`,()=>URL.revokeObjectURL(url));
+  $('recAgain').onclick=()=>{closeModal();startRec(sec)}};
+ REC=rec;rec.start(500);toast('録画スタート！村や攻撃の見せ場をどうぞ','ok')}
