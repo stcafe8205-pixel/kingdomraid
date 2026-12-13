@@ -237,7 +237,7 @@ function thumb(t,lv=1,w=130,h=104){const key=t+lv+w;const c=document.createEleme
 /* ===== 絵が届いた施設は画像で描く（なければ従来の絵） ===== */
 const BSPR={manawell:{w:.97,dy:.035},goldvault:{w:1.0,dy:.03,img:L=>L>=3?'b_goldvault2':'b_goldvault'},goldmine:{w:1.0,dy:.035},hut:{w:1.0,dy:.03},manatank:{w:1.0,dy:.035},camp:{w:1.0,dy:.03},barracks:{w:1.0,dy:.035},archertower:{w:.98,dy:.035},mortar:{w:.98,dy:.035},hq:{w:1.02,dy:.03,img:L=>L===1?'b_hq1':L===2?'b_hq2':null}};
 for(const k in BSPR){const old=ART[k];ART[k]=function(x,y,L,b,o,t){const nm=BSPR[k].img?BSPR[k].img(L):'b_'+k,im=nm&&IMG[nm];if(!im){old(x,y,L,b,o,t);return}
- const s=B[k].s,c=BSPR[k],nb=IMG[nm+'_n'];if(nb){const W=(s-.25)*TW*(c.nw||1),H=W*nb.height/nb.width,[bx,by]=P(x+s-.18,y+s-.18,0);X.drawImage(nb,bx-W/2,by-H+W*(c.ndy||.02),W,H)}else{const W=s*TW*c.w,H=W*im.height/im.width,[bx,by]=P(x+s,y+s,0);
+ const s=B[k].s,c=BSPR[k],nb=IMG[nm+'_n'];if(nb){const f=.72,W=s*TW*c.w*f*1.12,H=W*nb.height/nb.width,[bx,by]=P(x+s/2+f*s/2,y+s/2+f*s/2,0);X.drawImage(nb,bx-W/2,by-H+W*c.dy*.5,W,H)}else{const W=s*TW*c.w,H=W*im.height/im.width,[bx,by]=P(x+s,y+s,0);
  X.drawImage(im,bx-W/2,by+W*c.dy-H,W,H)}
  if(k==='manawell'){const[cx,cy]=P(x+1.5,y+1.5,0);for(let i=0;i<4;i++){const q=(t*.5+i/4)%1;glow(cx+Math.sin(i*2.3+t)*14,cy-38-q*40,4,'rgba(150,225,255,.95)',1-q)}}
  if(k==='goldvault'&&L>=3){const[cx,cy]=P(x+1.5,y+1.5,0);for(let i=0;i<L-1;i++){const q=(t*.7+i/(L-1))%1;glow(cx+Math.cos(i*2.1)*22,cy-62+Math.sin(i*1.7)*8-q*12,3.5,'rgba(255,230,120,.95)',1-q)}}
