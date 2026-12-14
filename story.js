@@ -7,15 +7,27 @@ const CAST={
   serena:{n:'？？？',img:'a/p_serena.webp',c:'#58a8ff'},
   witch:{n:'見習い魔女',img:'a/p_witch.webp',alt:'a/witch.webp',c:'#9a5ad8'},
   garudo:{n:'剣王ガルド',img:'a/p_garudo.webp',c:'#c0392b'},
+  yabako:{n:'ヤバ子',img:'a/p_yabako.webp',c:'#e0489a'},
   '':{n:'',c:'#888'}
 };
 const BGS={
   fall:'radial-gradient(ellipse at 50% 110%,#ff7a2a 0,#a8261a 30%,#3a0d0a 70%,#120404 100%)',
   village:'linear-gradient(#8fd0ff 0,#cfeaff 45%,#8cc85a 46%,#5a9a34 100%)',
   night:'linear-gradient(#0c1438 0,#24306a 55%,#1a2a1a 56%,#0e1a0e 100%)',
+  ruin:'linear-gradient(#3a3a44 0,#6a6a72 55%,#2a2a2a 56%,#141414 100%)',
   hall:'linear-gradient(#5a3a22 0,#8a5a32 50%,#3a2414 51%,#2a1a0e 100%)'
 };
 const STORY={
+  open:{title:'とある王国の、最後の日',lines:[
+    {bg:'ruin',w:'',t:'――とある王国の、最後の日。'},
+    {w:'',t:'王は、ヤバ子の給料を上げた。<br>「これで、もっと頑張ってくれるはずだ」と信じて。'},
+    {w:'yabako',t:'えー、王さま太っ腹〜♪<br>じゃ、来月から隣の国で働きまーす。みんなも連れてくね！'},
+    {w:'',t:'民の8割が、ヤバ子についていった。<br>城には、王ひとりが残された。'},
+    {w:'',t:'ヤバいやつというのは――<br>給料を上げようが、ヤバいままなのだ……'},
+    {w:'',t:'<div style="text-align:center;font-size:clamp(26px,6vw,44px);color:#ff4a4a;letter-spacing:.12em;text-shadow:0 3px 0 #000">BAD END</div><div style="text-align:center">王国、消滅。</div>'},
+    {bg:'night',w:'',t:'……これは、ありえたかもしれない未来。'},
+    {w:'',t:'人を見る目を持つ王だけが、国を大きくできる。<br>さあ、あなたの物語を始めよう。'}
+  ]},
   ch0:{title:'序章　王冠のかけら',lines:[
     {bg:'fall',w:'',t:'アストレア王国、最後の夜。<br>城は燃え、空は赤く染まっていた。'},
     {w:'king',t:'……そこの者。名は問わぬ。顔を上げよ。'},
@@ -35,6 +47,8 @@ const STORY={
   ]}
 };
 
+function storyBoot(done){const first=!S.hello;const q=['open','ch0'].filter(k=>!stSeen().seen[k]);if(!q.length){done(false);return}
+  const step=()=>{const k=q.shift();if(!k){done(first);return}playStory(k,step)};setTimeout(step,400)}
 function stSeen(){if(!S.story)S.story={seen:{}};return S.story}
 function playStory(id,onEnd){const ch=STORY[id];if(!ch)return;guideHide&&guideHide();
   let i=0,bg='village';const el=document.createElement('div');el.id='vn';
