@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>潜入テスト</title>
+<style>
+body{margin:0;background:#141a30;color:#eef;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-size:14px;padding:12px}
+h1{font-size:18px;margin:0 0 8px}
+fieldset{border:1px solid #556;border-radius:8px;margin:0 0 8px;padding:6px 10px;display:inline-block;vertical-align:top}
+label{display:inline-block;margin:2px 10px 2px 0}
+button{font-size:16px;padding:8px 22px;border-radius:10px;border:0;background:#3a6ad0;color:#fff;font-weight:bold}
+#log{white-space:pre-wrap;background:#0b0f22;border-radius:8px;padding:8px;margin-top:8px;font-size:12px;min-height:40px}
+</style></head><body>
+<h1>潜入モード テスト（stealth.js）</h1>
+<fieldset><legend>マップ</legend><span id="maps"></span></fieldset>
+<fieldset><legend>チーム</legend>
+ <label><input type="radio" name="team" value="std" checked>ふつう4人</label>
+ <label><input type="radio" name="team" value="yaba">ヤバ入り</label>
+ <label><input type="radio" name="team" value="thief">怪盗想定（警戒3から）</label>
+ <label><input type="radio" name="team" value="noscout">下見なし3人</label>
+</fieldset>
+<fieldset><legend>相手</legend><label><input type="checkbox" id="gateYaba">門番がヤバ</label></fieldset>
+<div><button id="go">潜入開始</button></div>
+<div id="log">結果がここに出ます</div>
+<script src="stealth.js"></script>
+<script>
+const mapsEl=document.getElementById('maps');
+Stealth.maps.forEach((m,i)=>{mapsEl.insertAdjacentHTML('beforeend',`<label><input type="radio" name="map" value="${m.id}" ${i?'':'checked'}>${m.name}（${m.diff}）</label>`)});
+const TEAMS={
+ std:[{id:'a',name:'あおい',job:'scout'},{id:'b',name:'けんた',job:'lock'},{id:'c',name:'ゆい',job:'hunter'},{id:'d',name:'そうた',job:'decoy'}],
+ yaba:[{id:'a',name:'あおい',job:'scout'},{id:'b',name:'けんた',job:'lock'},{id:'c',name:'ゆい',job:'hunter',yaba:true},{id:'d',name:'そうた',job:'decoy',yaba:true}],
+ thief:[{id:'a',name:'あおい',job:'scout'},{id:'b',name:'けんた',job:'lock'},{id:'c',name:'ゆい',job:'hunter'},{id:'d',name:'そうた',job:'decoy'}],
+ noscout:[{id:'b',name:'けんた',job:'lock'},{id:'c',name:'ゆい',job:'hunter'},{id:'d',name:'そうた',job:'decoy'}]};
+window.lastResult=null;
+function start(){
+ const mapId=document.querySelector('input[name=map]:checked').value,tk=document.querySelector('input[name=team]:checked').value;
+ const opts={mapId,team:TEAMS[tk],gate:{yaba:document.getElementById('gateYaba').checked},startAlert:tk==='thief'?3:0};
+ Stealth.open(opts,res=>{window.lastResult=res;document.getElementById('log').textContent='onEnd:\n'+JSON.stringify(res,null,1)});
+}
+document.getElementById('go').onclick=start;
+</script>
+</body></html>

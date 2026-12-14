@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>キングダムレイド v2（試作）</title>
+<meta name="theme-color" content="#2a1a0e">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--pan:#f6ead0;--panb:#8a5a2b;--ink:#2b1d0e;--gold:#ffd23f;--bad:#d9362b;--ok:#2e8b2e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2f5a20;font:500 15px/1.5 "M PLUS Rounded 1c",sans-serif;color:var(--ink);user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;display:block}
+.t{font-family:"Dela Gothic One",sans-serif}
+#hud{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 8px);display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:5}
+.hb{background:rgba(30,18,8,.78);color:#fff;border:2px solid rgba(255,220,150,.6);border-radius:12px;padding:3px 10px;font:400 14px "Dela Gothic One";white-space:nowrap}
+.hb.neg,#hGold.neg{color:#ff8a80}
+#hNext{font-family:inherit;font-size:12px}
+#rankV{background:#c0392b}
+.sp{flex:1}
+#bFast,#bMenu{pointer-events:auto;cursor:pointer}
+#lcol{position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:52px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.sq{position:relative;width:54px;height:50px;border-radius:14px;border:3px solid #3a2410;background:linear-gradient(#ffe6a8,#e0a84a);box-shadow:0 3px 0 #3a2410;font-size:20px;line-height:1;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.sq small{font-size:10px;font-weight:800;color:#3a2410;margin-top:2px}
+.sq.lock{filter:grayscale(1);opacity:.6}
+.badge{position:absolute;top:-6px;right:-6px;background:#e74c3c;color:#fff;border-radius:10px;font:800 11px sans-serif;padding:1px 5px;min-width:18px}
+.badge:empty{display:none}
+#bBuild{position:fixed;right:calc(env(safe-area-inset-right) + 10px);bottom:10px;width:auto;padding:0 18px;height:54px;font:400 18px "Dela Gothic One";color:#fff;text-shadow:0 2px 0 #000;background:linear-gradient(#9be36a,#3c9a24);border-color:#173a08;box-shadow:0 4px 0 #173a08;flex-direction:row;gap:6px;z-index:5}
+#bpanel{position:fixed;right:calc(env(safe-area-inset-right) + 8px);top:46px;width:min(380px,48vw);max-height:calc(100% - 120px);overflow:auto;background:var(--pan);border:3px solid var(--panb);border-radius:14px;padding:8px 10px;display:none;z-index:6;box-shadow:0 6px 0 rgba(0,0,0,.3);touch-action:pan-y}
+.bp-h{display:flex;align-items:center;justify-content:space-between;font-size:17px}.x2{border:0;background:#c72d1c;color:#fff;border-radius:8px;width:30px;height:30px;font-weight:800;cursor:pointer}
+.bp-d{font-size:13px;color:#6b5236}.bp-m{font-size:13px;margin:6px 0;background:rgba(255,255,255,.5);border-radius:8px;padding:4px 8px}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.slots{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.slot{display:flex;align-items:center;gap:6px;background:#fff7e3;border:2px solid #d6b98a;border-radius:10px;padding:4px 6px}.slot .sn{flex:1;font-size:13px;line-height:1.3}.slot.empty{justify-content:space-between;color:#998}
+.rk{display:inline-block;min-width:34px;text-align:center;color:#fff;font:400 13px "Dela Gothic One";border-radius:6px;padding:1px 4px;text-shadow:0 1px 0 #000}
+.ttl{background:#ffd23f;border-radius:6px;padding:0 4px;font-size:11px;font-weight:800}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:4px 14px;border-radius:11px;border:3px solid #24520f;background:linear-gradient(#9be36a,#3c9a24);color:#fff;font:400 15px "Dela Gothic One";text-shadow:0 2px 0 #000;cursor:pointer;box-shadow:0 3px 0 #173a08}
+.btn.s{min-height:34px;padding:2px 10px;font-size:13px}.btn.y{border-color:#6e4b00;background:linear-gradient(#ffe066,#e39c12);box-shadow:0 3px 0 #4a3200}.btn.r{border-color:#6e0f06;background:linear-gradient(#ff7d6b,#c72d1c);box-shadow:0 3px 0 #4a0703}.btn.dis{filter:grayscale(1);opacity:.6}.btn.wide{width:100%;margin-top:8px}
+#mod{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:8px calc(env(safe-area-inset-right) + 8px) 8px calc(env(safe-area-inset-left) + 8px)}
+.cbox{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
+.pn{position:relative;width:min(820px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--pan);border:4px solid var(--panb);border-radius:16px;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.4)}
+.pn h2{margin:0;padding:6px 50px 6px 14px;background:linear-gradient(#a26a3a,#7a4b22);font:400 18px/1.4 "Dela Gothic One";color:#fff;text-shadow:0 2px 0 #000}
+.pn .x{position:absolute;right:6px;top:4px;width:36px;height:36px;border-radius:10px;border:2px solid #fff;background:linear-gradient(#ff7d6b,#c72d1c);color:#fff;font:800 20px/1 sans-serif;cursor:pointer}
+.pb{padding:10px 12px;overflow:auto;touch-action:pan-y}
+.note{font-size:13px;color:#6b5236;margin:2px 0 8px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.pcard{display:flex;gap:8px;align-items:flex-start;text-align:left;background:#fff7e3;border:2px solid #c9a26a;border-radius:12px;padding:6px 8px;font:inherit;cursor:pointer;color:inherit}
+.pcard small{color:#6b5236}.fit{background:#2e8b2e;color:#fff;border-radius:6px;font-size:11px;padding:0 5px;margin-left:4px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.bcard{display:flex;flex-direction:column;gap:2px;text-align:left;background:#fff7e3;border:2px solid #c9a26a;border-radius:12px;padding:8px;font:inherit;cursor:pointer;color:inherit}.bcard.no{opacity:.55}.bcard .bi{font-size:26px}.bcard small{font-size:12px;color:#6b5236}.bc{font-size:12px;font-weight:800}
+.srow{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed #d6b98a}
+.rt{width:100%;border-collapse:collapse;font-size:13px}.rt th,.rt td{border-bottom:1px solid #e0cfa8;padding:3px 4px;text-align:right}.rt th:first-child,.rt td:first-child{text-align:left}.rt tr.cl td{color:#998}
+.rtot{font-size:15px;margin-bottom:6px}.pb h4{margin:10px 0 2px}.pb ul{margin:2px 0;padding-left:1.2em;font-size:13px}.rv .st{color:#e0a91a}
+.qb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tlog{max-height:38vh;overflow:auto;background:#fffaf0;border-radius:10px;padding:6px 10px;margin-top:6px;font-size:14px}.kq{margin:4px 0;color:#7a4b22;font-weight:800}.ka{margin:2px 0 8px}
+.ivh{font-size:14px}
+.talkwrap{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:start}.talkwrap .tlog{margin:0;max-height:46vh}.talkwrap #tNext{grid-column:2}
+.card2{width:120px;height:160px;border-radius:12px;background:linear-gradient(135deg,#fff3c4,#e0a91a 40%,#fff3c4 60%,#c08a1a);border:3px solid #6b4a10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative}
+.c2r{font:400 30px "Dela Gothic One";color:#fff;border-radius:10px;padding:4px 10px;text-shadow:0 2px 0 #000}.c2n{font-weight:800}
+.card2.peel{animation:peel .5s}.card2.stamp{background:linear-gradient(135deg,#ddd,#999);filter:grayscale(.6)}
+@keyframes peel{0%{transform:rotate(0)}20%{transform:rotate(-6deg) scale(1.05)}40%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}100%{transform:rotate(0)}}
+.black{position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:20px;text-align:center}
+.bl{font-size:clamp(16px,3vw,24px);line-height:1.8;animation:fin .8s}.bl.big{font-family:"Dela Gothic One";font-size:clamp(18px,3.6vw,30px)}.bln{margin-top:18px;color:#ffd23f;animation:fin 1s infinite alternate}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+#placebar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:none;gap:8px;z-index:7}
+.chrow{background:#fff7e3;border:2px solid #c9a26a;border-radius:10px;padding:6px 10px;margin-bottom:6px}.chrow.lk{opacity:.6}.chrow .btn{float:right}
+#toast{position:fixed;left:50%;top:50px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.ts{background:rgba(25,15,5,.9);color:#fff;border-radius:12px;padding:6px 14px;font-size:14px;transition:opacity .3s;max-width:80vw;text-align:center}.ts.ok{border:2px solid #7ddc5a}.ts.bad{border:2px solid #ff6b5a}
+#rot{display:none;position:fixed;inset:0;z-index:99;background:#2a1a0e;color:#fff;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:20px}
+@media (orientation:portrait){#rot{display:flex}}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="hud"><span class="hb t" id="rankV">村</span><span class="hb" id="hGold">0G</span><span class="hb" id="hMonth">1年目 1月</span><span class="hb" id="hRep">★3.0</span><span class="hb" id="hStaff">0人</span><span class="hb" id="hNext">締めまで</span><span class="sp"></span><button class="hb" id="bFast" title="テスト用">⏩ テスト：1か月進める</button><button class="hb" id="bMenu">⚙</button></div>
+<div id="lcol">
+<button class="sq" id="bStaff">👥<small>社員</small></button>
+<button class="sq" id="bApps">🍺<small>面接</small><span class="badge"></span></button>
+<button class="sq" id="bRep">📜<small>報告</small></button>
+<button class="sq" id="bStory">📖<small>物語</small></button>
+<button class="sq" id="bHeist">🥷<small>潜入</small></button>
+</div>
+<button class="sq" id="bBuild">🔨 建てる</button>
+<div id="bpanel"></div>
+<div id="placebar"><button class="btn r" id="pNo">やめる</button><button class="btn y" id="pOk">ここに建てる</button></div>
+<div id="mod"></div><div id="toast"></div>
+<div id="rot">スマホを横向きにしてください 📱↔️</div>
+<script src="core.js"></script>
+<script src="staff.js" onerror="0"></script>
+<script src="story.js" onerror="0"></script>
+<script src="stealth.js" onerror="0"></script>
+<script src="village.js"></script>
+</body></html>

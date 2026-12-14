@@ -1,0 +1,297 @@
+/* ===== v2 village：村＝会社。建物＝職場、村人＝社員 ===== */
+'use strict';
+const TW=64,TH=32,N=22;
+const MAN=10000;
+// --- 職場の定義（job は staff.js の jobs の id と合わせる）
+const BD={
+ hall:   {n:'役場',s:3,col:'#c0392b',wall:'#f3e2c0',icon:'👑',cost:0,up:0,slots:0,kind:'hall',desc:'王の家。村の中心。'},
+ bakery: {n:'パン屋',s:2,col:'#d9773a',wall:'#fff3dc',icon:'🍞',cost:150*MAN,up:35*MAN,slots:3,job:'bakery',cap:100*MAN,kind:'shop',desc:'朝いちばんに人が集まる店。接客と段取りが命。'},
+ market: {n:'市場の屋台',s:2,col:'#2f8fd0',wall:'#f2f6ff',icon:'🍎',cost:120*MAN,up:45*MAN,slots:2,job:'market',cap:95*MAN,kind:'shop',desc:'声を出して売る店。愛嬌がものを言う。'},
+ smith:  {n:'鍛冶屋',s:2,col:'#5a5f6a',wall:'#e2d6c6',icon:'⚒️',cost:220*MAN,up:80*MAN,slots:2,job:'smith',cap:110*MAN,kind:'shop',desc:'職人の店。腕と根気。'},
+ inn:    {n:'宿屋',s:3,col:'#8e44ad',wall:'#fff0e0',icon:'🛏️',cost:300*MAN,up:120*MAN,slots:4,job:'inn',cap:95*MAN,kind:'shop',desc:'旅人が泊まる。気配りと掃除。'},
+ farm:   {n:'畑',s:2,col:'#6aa84f',wall:'#b07a3c',icon:'🥕',cost:80*MAN,up:25*MAN,slots:2,job:'farm',cap:70*MAN,kind:'farm',desc:'地道に育てる仕事。'},
+ apoth:  {n:'薬屋',s:2,col:'#16a085',wall:'#eefaf4',icon:'🧪',cost:260*MAN,up:90*MAN,slots:2,job:'apothecary',cap:105*MAN,kind:'shop',desc:'ていねいさと知識の店。'},
+ tavern: {n:'酒場（求人所）',s:2,col:'#a0522d',wall:'#f5deb3',icon:'🍺',cost:100*MAN,up:20*MAN,slots:2,job:'tavern',cap:80*MAN,kind:'shop',desc:'応募者が集まる。面接はここで。'},
+ canteen:{n:'食堂（福利厚生）',s:2,col:'#e67e22',wall:'#fff7e6',icon:'🍙',cost:160*MAN,up:50*MAN,slots:1,job:'canteen',kind:'welfare',mood:6,desc:'社員の満足度が毎月上がる。'},
+ dorm:   {n:'寮（福利厚生）',s:2,col:'#7f8c8d',wall:'#f4f4f4',icon:'🏠',cost:200*MAN,up:40*MAN,slots:0,kind:'welfare',mood:4,keep:1,desc:'満足度が上がり、引き抜かれにくくなる。'},
+ rest:   {n:'休憩所（福利厚生）',s:1,col:'#27ae60',wall:'#e8f6e8',icon:'🍵',cost:60*MAN,up:15*MAN,slots:0,kind:'welfare',mood:3,desc:'小さな休憩所。満足度が少し上がる。'},
+ school: {n:'研修所（福利厚生）',s:2,col:'#2c3e50',wall:'#eef2f6',icon:'📘',cost:240*MAN,up:60*MAN,slots:1,job:'trainer',kind:'welfare',exp:1.5,desc:'社員の育つ速さが上がる。'},
+ vault:  {n:'金庫（守り）',s:2,col:'#7d6608',wall:'#d8d2c0',icon:'🔒',cost:180*MAN,up:30*MAN,slots:1,job:'ledger',kind:'guard',def:.25,desc:'お金を盗まれにくくする。帳簿係を置く。'},
+ gate:   {n:'門番小屋（守り）',s:1,col:'#6e2c00',wall:'#e9d8c0',icon:'🛡️',cost:90*MAN,up:20*MAN,slots:1,job:'gate',kind:'guard',def:.3,desc:'門番を置く。門番がヤバいと意味がない。'},
+ tower:  {n:'見張り台（守り）',s:1,col:'#784212',wall:'#e0c9a6',icon:'🔭',cost:110*MAN,up:20*MAN,slots:1,job:'watch',kind:'guard',def:.2,desc:'見張りを置く。'}
+};
+const BUILD_ORDER=['bakery','market','farm','tavern','smith','apoth','inn','canteen','rest','dorm','school','gate','tower','vault'];
+const RANKS=['N-','N','R','SR','SSR'];
+const RCOL={'N-':'#8a8a8a',N:'#9aa4ad',R:'#3a9ad9',SR:'#b05ad8',SSR:'#e0a91a'};
+const SAL={'N-':20,N:20,R:23,SR:27,SSR:32};
+const isStreet=(x,y)=>(y===10||y===11)||(x===10||x===11);
+
+// --- 人材データ
+const FALLBACK_PEOPLE=[
+ {id:'f1',name:'仮名 一郎',sex:'m',age:31,tier:'yaba',jobs:['bakery'],start:'SR',impression:'SSR',blame:'other',bio:'前職で店長代理3年',pr:'前のお店では売上を倍にしました！',iv:{roleplay:'いらっしゃいませ〜（すぐ引き下がる）',afterWarn:'いや、今のはお客さん役の方が…',retry:'（変わらない）',salaryQ:'長く勤めたら上がるものですよね？',ownPart:'特にないです。上が何もしてくれなかったので',reverseQ:'有給っていつから使えますか？'},lines:['私悪くないです','それほんとに私ですか？','聞いてないです'],incidents:['休憩が40分になっている','新人に仕事を押しつけている']},
+ {id:'f2',name:'仮名 花',sex:'f',age:19,tier:'gem',jobs:['bakery','market'],start:'N',impression:'N',blame:'self',bio:'接客は未経験',pr:'あの…接客は初めてですが、がんばります',iv:{roleplay:'い、いらっしゃいませ…（最後にひと言すすめる）',afterWarn:'はい、すみません。メモしてもいいですか？',retry:'（ちゃんと直っている）',salaryQ:'できることを増やして、お店に貢献できたら…ですか？',ownPart:'もっと早く先輩に相談すればよかったです',reverseQ:'最初の1か月で覚えることは何ですか？'},lines:['はい、次から直します'],incidents:[]},
+ {id:'f3',name:'仮名 次郎',sex:'m',age:42,tier:'normal',jobs:['smith','farm'],start:'R',impression:'R',blame:'self',bio:'畑仕事20年',pr:'体力には自信があります',iv:{roleplay:'まあ、ふつうに',afterWarn:'あ、はい',retry:'（半分くらい直る）',salaryQ:'仕事を覚えたら、ですかね',ownPart:'段取りが悪かったかもしれません',reverseQ:'道具は支給ですか？'},lines:['はい'],incidents:[]}
+];
+const people=()=>((typeof STAFF_DB!=='undefined')&&STAFF_DB.people&&STAFF_DB.people.length)?STAFF_DB.people:FALLBACK_PEOPLE;
+const P_=id=>people().find(p=>p.id===id)||FALLBACK_PEOPLE.find(p=>p.id===id);
+const jobName=j=>{const J=(typeof STAFF_DB!=='undefined')&&STAFF_DB.jobs&&STAFF_DB.jobs.find(x=>x.id===j);return J?J.name:j};
+const typeName=c=>{const T=(typeof STAFF_DB!=='undefined')&&STAFF_DB.types&&STAFF_DB.types.find(x=>x.code===c);return T?T.name:''};
+
+// --- 社員の計算
+function lvOf(st){return 1+Math.floor(st.exp||0)}
+function growRank(st){const p=P_(st.pid);let i=RANKS.indexOf(p.start||'N');const L=lvOf(st);const ups=[10,25,45].filter(t=>L>=t).length;return RANKS[Math.min(4,Math.max(i,1+ups))]}
+function trueRank(st){const p=P_(st.pid);return p.tier==='yaba'?'N-':growRank(st)}
+function shownRank(st){return st.rev?trueRank(st):(P_(st.pid).impression||'R')}
+function titleOf(st){const L=lvOf(st);if(trueRank(st)!=='SSR'||L<60)return'';return L>=120?'伝説の'+jobName(P_(st.pid).jobs[0]):L>=90?'名人':'名店長'}
+function salaryOf(st){return (SAL[shownRank(st)]||22)*MAN} // 本当の力を見抜くまでは、印象ランク分の給料を払う
+const bOf=st=>S.blds.find(b=>b.id===st.b);
+const staffIn=b=>S.staff.filter(st=>st.b===b.id);
+const isYaba=st=>P_(st.pid).tier==='yaba';
+function yabaNear(b){let n=0;for(const o of S.blds){if(o===b||!staffIn(o).some(isYaba))continue;const d=Math.hypot(o.x+BD[o.t].s/2-b.x-BD[b.t].s/2,o.y+BD[o.t].s/2-b.y-BD[b.t].s/2);if(d<=4.5)n++}return n}
+function staffPower(st,b){const p=P_(st.pid),d=BD[b.t];const fit=d.job&&p.jobs.includes(d.job)?1:.55;const rf={'N-':.5,N:.55,R:.7,SR:.85,SSR:1}[growRank(st)]+Math.min(.3,Math.max(0,lvOf(st)-45)*.005);
+ const mood=.6+.4*(st.mood??70)/100;const pen=Math.max(.55,Math.pow(.85,yabaNear(b)));return(p.tier==='yaba'?.3:1)*fit*rf*mood*pen}
+function bRevenue(b){const d=BD[b.t];if(!d.cap)return 0;const demand=.7+.1*S.rep;return staffIn(b).reduce((a,st)=>a+d.cap*staffPower(st,b),0)*demand}
+function defense(){let d=0;for(const b of S.blds){const k=BD[b.t];if(k.kind!=='guard')continue;const ss=staffIn(b);if(!ss.length)continue;d+=ss.some(isYaba)?k.def*.1:k.def}return Math.min(.85,d)}
+
+// --- 初期化
+function pickPeople(n,filter){const used=new Set([...S.used,...S.staff.map(s=>s.pid),...S.apps.map(a=>a.pid)]);const pool=people().filter(p=>!used.has(p.id)&&(!filter||filter(p)));const out=[];while(out.length<n&&pool.length){out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}return out}
+function addStaff(p,b){S.staff.push({pid:p.id,b:b?b.id:null,exp:0,mood:70,rev:0,m:0});S.used.push(p.id)}
+function setupVillage(){S.blds=[{id:S.nid++,t:'hall',x:12,y:12},{id:S.nid++,t:'bakery',x:7,y:12},{id:S.nid++,t:'tavern',x:12,y:7}];
+ const bak=S.blds[1];
+ const y=pickPeople(1,p=>p.tier==='yaba'&&(p.impression==='SSR'||p.impression==='SR')&&p.jobs.includes('bakery'))[0]||pickPeople(1,p=>p.tier==='yaba')[0];if(y)addStaff(y,bak);
+ const n=pickPeople(1,p=>p.tier==='normal'&&p.jobs.includes('bakery'))[0]||pickPeople(1,p=>p.tier==='normal')[0];if(n)addStaff(n,bak);
+ const g=pickPeople(1,p=>p.tier==='gem')[0];if(g)addStaff(g,null);
+ refreshApps(true);S.last=now();save()}
+function refreshApps(first){S.apps=S.apps.filter(a=>S.month-a.m<3);const need=4-S.apps.length;const ps=pickPeople(need,p=>first?p.tier!=='great':true);for(const p of ps)S.apps.push({pid:p.id,m:S.month,q:[]})}
+
+// --- 月の締め
+const REV_GOOD=['店員さんが感じよかった','焼きたてがおいしい！また来ます','名前を覚えてくれていてうれしい','困っていたら声をかけてくれた','品ぞろえがいい','笑顔で送り出してくれた'];
+const REV_BAD=['店員がずっと私語してた','呼んでも来ない','レジで待たされた上に舌打ちされた','聞いたら「わからないです」だけ','開店時間なのに開いてなかった','店員が裏で座ってた'];
+function monthTick(silent){const rep={m:S.month+1,rows:[],ev:[],rev:[],quit:[],lvup:[],total:0};
+ for(const b of S.blds){const d=BD[b.t];const ss=staffIn(b);if(!d.slots&&!d.up)continue;const sales=bRevenue(b),sal=ss.reduce((a,st)=>a+salaryOf(st),0),up=d.up||0,pr=sales-sal-up;rep.total+=pr;
+  if(d.kind!=='hall')rep.rows.push({b:b.id,n:d.n,sales,sal,up,pr,closed:!!d.slots&&!ss.length&&d.kind!=='welfare'});
+  for(const st of ss){if(isYaba(st)&&Math.random()<.55){const p=P_(st.pid);if(p.incidents&&p.incidents.length)rep.ev.push(`${d.n}：${p.name}「${pick(p.incidents)}」`)}}
+  if(d.cap&&ss.length&&Math.random()<.8){const q=ss.reduce((a,st)=>a+staffPower(st,b),0)/ss.length;const star=clamp(Math.round(q*5+rnd(-.6,.6)),1,5);rep.rev.push({n:d.n,star,t:star>=3?pick(REV_GOOD):pick(REV_BAD)})}}
+ // 福利厚生
+ const moodUp=S.blds.reduce((a,b)=>a+(BD[b.t].kind==='welfare'?(BD[b.t].mood||0):0),0),expM=S.blds.some(b=>b.t==='school'&&staffIn(b).length&&!staffIn(b).some(isYaba))?1.5:1;
+ for(const st of S.staff){const p=P_(st.pid),b=bOf(st);st.m=(st.m||0)+1;
+  st.mood=clamp((st.mood??70)+moodUp-2+(b?-3*yabaNear(b):0)+(S.debtM?-8:0),0,100);
+  if(!b)continue;const before=growRank(st);
+  if(p.blame==='self')st.exp=(st.exp||0)+.4*expM*(.8+st.mood/250);else{st.exp=(st.exp||0)+.008*expM;if(Math.random()<.2)st.exp=Math.max(0,st.exp-.05)}
+  const after=growRank(st);if(after!==before&&p.tier!=='yaba')rep.lvup.push(`${p.name} が ${after} になった！`)}
+ S.gold+=rep.total;S.month++;
+ if(S.gold<0){S.debtM++;rep.ev.push('金庫が赤字です。給料の支払いが遅れています');if(S.debtM>=2){const good=S.staff.filter(s=>!isYaba(s)).sort((a,b)=>RANKS.indexOf(trueRank(b))-RANKS.indexOf(trueRank(a)))[0];if(good){quit(good);rep.quit.push(`${P_(good.pid).name}「給料が遅れるなら…すみません」`)}}}else S.debtM=0;
+ // 引き抜き（半年たってから）：優秀で満足度が低い人から。ヤバ社員には声がかからない
+ if(S.month>=6&&Math.random()<.25){const keep=S.blds.some(b=>b.t==='dorm')?20:0;const c=S.staff.filter(s=>!isYaba(s)&&s.mood<55-keep).sort((a,b)=>lvOf(b)-lvOf(a))[0];if(c){quit(c);rep.quit.push(`${P_(c.pid).name} がとなりの村に引き抜かれた（満足度が低かった）`)}else if(Math.random()<.4)rep.ev.push('となりの村のヘッドハンターが来たが、誰もついていかなかった')}
+ // 夜盗（中盤から）
+ if((S.heists>0||S.month>=8)&&Math.random()<.18){const loss=Math.max(0,S.gold)*.12*(1-defense());if(loss>0){S.gold-=loss;rep.ev.push(`夜盗に入られ ${fmt(loss)}G 盗まれた${defense()<.2?'（守りが手薄）':''}`)}else rep.ev.push('夜盗が来たが、何も取れずに逃げた')}
+ for(const r of rep.rev)S.repHist.push(r.star);S.repHist=S.repHist.slice(-14);if(S.repHist.length)S.rep=Math.round(S.repHist.reduce((a,b)=>a+b,0)/S.repHist.length*10)/10;
+ if(S.month%2===0)refreshApps();
+ S.reports.unshift(rep);S.reports=S.reports.slice(0,6);save();return rep}
+function quit(st){S.staff=S.staff.filter(s=>s!==st)}
+function catchUp(){const t=now();let n=Math.floor((t-S.last)/S.hourSec);if(n<=0)return 0;n=Math.min(n,12);S.last+=n*S.hourSec;if(t-S.last>S.hourSec)S.last=t;const reps=[];for(let i=0;i<n;i++)reps.push(monthTick(true));return reps}
+
+/* ===== 描画 ===== */
+const cv=$('cv'),X=cv.getContext('2d');let W=0,H=0,DPR=1;const cam={x:0,y:N*TH/2,z:1};
+function P(gx,gy,z=0){return[(gx-gy)*TW/2,(gx+gy)*TH/2-z]}
+function poly(p,f,s,lw=1){X.beginPath();X.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)X.lineTo(p[i][0],p[i][1]);X.closePath();if(f){X.fillStyle=f;X.fill()}if(s){X.strokeStyle=s;X.lineWidth=lw;X.stroke()}}
+function shade(hex,a){let c=parseInt(hex.slice(1),16),r=c>>16,g=c>>8&255,b=c&255;const f=a<0?0:255,t=Math.abs(a);r=Math.round(r+(f-r)*t);g=Math.round(g+(f-g)*t);b=Math.round(b+(f-b)*t);return`rgb(${r},${g},${b})`}
+function box(x0,y0,x1,y1,z0,z1,c){const st=shade(c,-.55);poly([P(x0,y1,z0),P(x1,y1,z0),P(x1,y1,z1),P(x0,y1,z1)],shade(c,-.12),st);poly([P(x1,y0,z0),P(x1,y1,z0),P(x1,y1,z1),P(x1,y0,z1)],shade(c,-.28),st);poly([P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)],c,st)}
+function gable(x0,y0,x1,y1,z,h,c){const m=(x0+x1)/2,st=shade(c,-.5);poly([P(x0,y1,z),P(m,y1,z+h),P(m,y0,z+h),P(x0,y0,z)],shade(c,.1),st);poly([P(m,y1,z+h),P(x1,y1,z),P(x1,y0,z),P(m,y0,z+h)],shade(c,-.15),st);poly([P(x0,y1,z),P(x1,y1,z),P(m,y1,z+h)],shade(c,-.05),st)}
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px'}
+addEventListener('resize',resize);
+const s2w=(sx,sy)=>[(sx-W/2)/cam.z+cam.x,(sy-H/2)/cam.z+cam.y];
+const w2g=(wx,wy)=>[(wx/(TW/2)+wy/(TH/2))/2,(wy/(TH/2)-wx/(TW/2))/2];
+function s2g(sx,sy){const[wx,wy]=s2w(sx,sy);return w2g(wx,wy)}
+function drawGround(t){
+ // 外側の草原
+ poly([P(-6,-6),P(N+6,-6),P(N+6,N+6),P(-6,N+6)],'#5c9b3a');
+ poly([P(0,0),P(N,0),P(N,N),P(0,N)],'#79b64a','#4f8a2f',2);
+ for(let x=0;x<N;x++)for(let y=0;y<N;y++){if(isStreet(x,y)){poly([P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],(x+y)%2?'#cbb894':'#d6c4a0','rgba(120,95,60,.35)')}else if((x*7+y*13)%11===0){const[a,b]=P(x+.5,y+.5);X.fillStyle='rgba(40,90,20,.25)';X.fillRect(a-2,b-1,4,2)}}
+ // 外周の木
+ for(let i=0;i<N;i+=2){tree(-1.2,i+.5,i);tree(N+.4,i+.5,i+3);tree(i+.5,-1.2,i+5);tree(i+.5,N+.4,i+7)}
+ // ランタン（街灯）
+ for(const[x,y]of[[9.6,9.6],[12.4,9.6],[9.6,12.4],[12.4,12.4],[4,9.6],[17,12.4],[9.6,4],[12.4,17]]){const[a,b]=P(x,y,0);X.fillStyle='#4a3020';X.fillRect(a-1.5,b-26,3,26);X.fillStyle='rgba(255,210,120,.95)';X.beginPath();X.arc(a,b-28,4,0,7);X.fill()}}
+function tree(gx,gy,k){const[x,y]=P(gx,gy,0);X.fillStyle='#6b4420';X.fillRect(x-3,y-14,6,14);X.fillStyle=k%3?'#3f8a33':'#2f7d32';X.beginPath();X.arc(x,y-24,15,0,7);X.fill();X.fillStyle='rgba(255,255,255,.12)';X.beginPath();X.arc(x-5,y-29,6,0,7);X.fill()}
+function drawBld(b,t){const d=BD[b.t],s=d.s,x=b.x,y=b.y,ss=staffIn(b);const closed=d.slots&&!ss.length&&d.kind!=='welfare'&&d.kind!=='hall';
+ poly([P(x+.05,y+.05),P(x+s-.05,y+.05),P(x+s-.05,y+s-.05),P(x+.05,y+s-.05)],'rgba(30,70,15,.35)');
+ if(b.t==='farm'){for(let i=0;i<4;i++){const yy=y+.2+i*(s-.4)/4;poly([P(x+.2,yy),P(x+s-.2,yy),P(x+s-.2,yy+.3),P(x+.2,yy+.3)],'#8a5a2b');for(let j=0;j<5;j++){const[a,c]=P(x+.35+j*(s-.6)/4,yy+.15,4);X.fillStyle=i%2?'#ff8c1a':'#5cbf3a';X.beginPath();X.arc(a,c,3.5,0,7);X.fill()}}}
+ else if(b.t==='market'){box(x+.3,y+.3,x+s-.3,y+s-.3,0,14,'#b07a3c');const st=['#e74c3c','#fff'];for(let i=0;i<4;i++){const x0=x+.2+i*(s-.4)/4;poly([P(x0,y+.2,30),P(x0+(s-.4)/4,y+.2,30),P(x0+(s-.4)/4,y+s-.2,22),P(x0,y+s-.2,22)],st[i%2],'rgba(0,0,0,.2)')}for(let j=0;j<5;j++){const[a,c]=P(x+.5+j*.22,y+s-.35,16);X.fillStyle=['#e74c3c','#f1c40f','#27ae60'][j%3];X.beginPath();X.arc(a,c,3,0,7);X.fill()}}
+ else{const hh=b.t==='hall'?46:b.t==='inn'?44:b.t==='tower'?60:30,i=.18;box(x+i,y+i,x+s-i,y+s-i,0,hh,d.wall);
+  // 窓・扉
+  const[dx,dy]=P(x+s/2,y+s-i,0);X.fillStyle=closed?'#7a5a3a':'#5a3418';X.fillRect(dx-6,dy-16,12,16);if(closed){X.strokeStyle='#4a3020';X.lineWidth=2;for(let k=0;k<3;k++){X.beginPath();X.moveTo(dx-8,dy-14+k*5);X.lineTo(dx+8,dy-12+k*5);X.stroke()}}
+  const[wx,wy]=P(x+s-i,y+s*.45,hh*.55);X.fillStyle=closed?'#556':'rgba(255,220,130,.95)';X.fillRect(wx-5,wy-5,8,8);
+  if(b.t==='tower'){box(x+.1,y+.1,x+s-.1,y+s-.1,hh,hh+10,'#a0703c')}
+  gable(x+i-.08,y+i-.08,x+s-i+.08,y+s-i+.08,hh,b.t==='hall'?30:20,d.col);
+  if(b.t==='bakery'||b.t==='canteen'){const[cx,cy]=P(x+.5,y+.6,hh+22);X.fillStyle='#6b4a3a';X.fillRect(cx-3,cy-8,6,14);for(let k=0;k<3;k++){X.fillStyle=`rgba(255,255,255,${.35-k*.1})`;X.beginPath();X.arc(cx+Math.sin(t*1.5+k)*3,cy-14-k*8-(t*8%8),4+k,0,7);X.fill()}}
+  if(b.t==='hall'){const[fx,fy]=P(x+s/2,y+s/2,hh+30);X.strokeStyle='#4a3020';X.lineWidth=2;X.beginPath();X.moveTo(fx,fy);X.lineTo(fx,fy-22);X.stroke();X.fillStyle='#e74c3c';X.beginPath();X.moveTo(fx,fy-22);X.lineTo(fx+14+Math.sin(t*4)*2,fy-18);X.lineTo(fx,fy-13);X.fill()}}
+ // 看板
+ const[sx,sy]=P(x+s/2,y+s/2,b.t==='hall'?96:b.t==='farm'?20:b.t==='tower'?92:66);X.fillStyle='rgba(255,250,235,.95)';X.strokeStyle='#6b4420';X.lineWidth=2;X.beginPath();X.roundRect(sx-13,sy-13,26,24,6);X.fill();X.stroke();X.font='15px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(d.icon,sx,sy-1);
+ if(closed){X.fillStyle='rgba(60,40,30,.9)';X.beginPath();X.roundRect(sx-26,sy+14,52,16,4);X.fill();X.fillStyle='#fff';X.font='bold 11px sans-serif';X.fillText('休業中',sx,sy+22)}
+ if(sel===b.id){poly([P(x,y),P(x+s,y),P(x+s,y+s),P(x,y+s)],null,'#ffe066',3)}}
+// --- 黒いモヤ
+const mist=[];
+function updMist(dt){for(const b of S.blds){if(!staffIn(b).some(st=>isYaba(st)))continue;if(Math.random()<dt*5){const s=BD[b.t].s;mist.push({gx:b.x+rnd(0,s),gy:b.y+rnd(0,s),vx:rnd(-.5,.5),vy:rnd(-.5,.5),z:rnd(10,40),life:rnd(2,4),max:4,r:rnd(10,22)})}}
+ for(let i=mist.length-1;i>=0;i--){const m=mist[i];m.life-=dt;if(m.life<=0){mist.splice(i,1);continue}m.gx+=m.vx*dt;m.gy+=m.vy*dt;m.z+=4*dt}}
+function drawMist(){for(const m of mist){const[x,y]=P(m.gx,m.gy,m.z);const a=Math.min(1,m.life/m.max)*.35;const g=X.createRadialGradient(x,y,0,x,y,m.r);g.addColorStop(0,`rgba(30,20,40,${a})`);g.addColorStop(1,'rgba(30,20,40,0)');X.fillStyle=g;X.beginPath();X.arc(x,y,m.r,0,7);X.fill()}}
+// --- ちびキャラ（社員とお客さん）
+const walkers=[];
+function staffAnchor(st){const b=bOf(st);if(!b)return null;const s=BD[b.t].s;return{fx:b.x+s/2,fy:b.y+s+.35,bx:b.x+s-.2,by:b.y+.2}}
+function syncWalkers(){const ids=new Set(S.staff.filter(s=>s.b).map(s=>s.pid));for(let i=walkers.length-1;i>=0;i--){const w=walkers[i];if(w.kind==='staff'&&!ids.has(w.pid))walkers.splice(i,1)}
+ for(const st of S.staff){if(!st.b)continue;let w=walkers.find(x=>x.kind==='staff'&&x.pid===st.pid);const a=staffAnchor(st);if(!w){w={kind:'staff',pid:st.pid,gx:a.fx,gy:a.fy,tx:a.fx,ty:a.fy,t:0,seed:Math.random()*9};walkers.push(w)}w.a=a;w.yaba=isYaba(st)}
+ const want=2+Math.round(S.rep*2);const cs=walkers.filter(w=>w.kind==='cust');if(cs.length<want&&Math.random()<.05)spawnCust()}
+function spawnCust(){const shops=S.blds.filter(b=>BD[b.t].cap&&staffIn(b).length);const tg=shops.length?pick(shops):null;const fromV=Math.random()<.5;const e=fromV?[10.5,-.5]:[-.5,10.5];
+ const w={kind:'cust',gx:e[0],gy:e[1],path:[],t:0,seed:Math.random()*9,c:pick(['#e74c3c','#3498db','#9b59b6','#e67e22','#16a085']),hair:pick(['#5a3a22','#2a1a10','#c08a3a','#888'])};
+ if(tg){const s=BD[tg.t].s,dx=tg.x+s/2,dy=tg.y+s+.4;w.path=[[10.5,10.5],[dx,10.5],[dx,dy],['wait',2+Math.random()*2,tg.id],[dx,10.5],[fromV?N+.5:10.5,fromV?10.5:N+.5]]}else w.path=[[10.5,10.5],[N+.5,10.5]];walkers.push(w)}
+function updWalkers(dt,t){for(let i=walkers.length-1;i>=0;i--){const w=walkers[i];w.t+=dt;
+ if(w.kind==='staff'){const a=w.a;if(!a)continue;if(w.yaba){// 裏で座りこむ／ときどきいなくなる
+   const ph=Math.floor((t+w.seed*7)/9)%4;w.hide=ph===3;w.tx=a.bx;w.ty=a.by;w.sit=true}else{w.sit=false;w.hide=false;if(Math.hypot(w.tx-w.gx,w.ty-w.gy)<.05){w.tx=a.fx+rnd(-.8,.8);w.ty=a.fy+rnd(-.1,.6)}}
+  const dx=w.tx-w.gx,dy=w.ty-w.gy,d=Math.hypot(dx,dy);if(d>.02){const sp=(w.yaba?.6:.9)*dt;w.gx+=dx/d*Math.min(d,sp);w.gy+=dy/d*Math.min(d,sp);w.mv=true}else w.mv=false;continue}
+ const p=w.path[0];if(!p){walkers.splice(i,1);continue}
+ if(p[0]==='wait'){p[1]-=dt;w.mv=false;if(p[1]<=0){const b=S.blds.find(x=>x.id===p[2]);w.mad=b&&staffIn(b).some(isYaba)&&Math.random()<.6;w.path.shift()}continue}
+ const dx=p[0]-w.gx,dy=p[1]-w.gy,d=Math.hypot(dx,dy);if(d<.05){w.path.shift();continue}const sp=1.3*dt;w.gx+=dx/d*Math.min(d,sp);w.gy+=dy/d*Math.min(d,sp);w.mv=true;if(w.gx<-1||w.gx>N+1||w.gy<-1||w.gy>N+1)walkers.splice(i,1)}}
+function drawChibi(w,t){if(w.hide)return;const[x,y]=P(w.gx,w.gy,0);const bob=w.mv?Math.abs(Math.sin(t*10+w.seed))*2:0,sit=w.sit?5:0;
+ X.fillStyle='rgba(0,0,0,.25)';X.beginPath();X.ellipse(x,y,6,3,0,0,7);X.fill();
+ const body=w.kind==='staff'?'#f7f1e3':w.c;X.fillStyle=body;X.strokeStyle='#3a2a1a';X.lineWidth=1.2;X.beginPath();X.roundRect(x-5,y-15-bob+sit,10,11-sit/2,3);X.fill();X.stroke();
+ if(w.kind==='staff'){X.fillStyle='#c0392b';X.fillRect(x-4,y-11-bob+sit,8,6-sit/2)}
+ X.fillStyle='#ffe0bd';X.beginPath();X.arc(x,y-21-bob+sit,6.5,0,7);X.fill();X.stroke();
+ X.fillStyle=w.hair||'#5a3a22';X.beginPath();X.arc(x,y-23-bob+sit,6.5,Math.PI,0);X.fill();
+ X.fillStyle='#222';X.fillRect(x-3,y-21-bob+sit,1.6,1.8);X.fillRect(x+1.5,y-21-bob+sit,1.6,1.8);
+ // 吹き出し
+ let bub=null;if(w.kind==='staff'&&w.yaba)bub=['zzz','…','ふぁ〜'][Math.floor(t/2+w.seed)%3];
+ if(w.kind==='staff'&&!w.yaba){const st=S.staff.find(s=>s.pid===w.pid);const b=st&&bOf(st);if(b&&yabaNear(b)&&Math.floor(t/3+w.seed)%2===0)bub='…'}
+ if(w.kind==='cust'&&w.mad)bub='💢';
+ if(bub){X.fillStyle='rgba(255,255,255,.92)';X.strokeStyle='#555';X.beginPath();X.roundRect(x-12,y-44,24,14,6);X.fill();X.stroke();X.fillStyle='#333';X.font='bold 10px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(bub,x,y-37)}}
+
+let sel=null,placing=null,T=0,last=performance.now();
+function frame(){const t=performance.now(),dt=Math.min(.05,(t-last)/1000);last=t;T+=dt;
+ syncWalkers();updWalkers(dt,T);updMist(dt);
+ X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#3f7a2a';X.fillRect(0,0,W,H);
+ X.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(W/2-cam.x*cam.z),DPR*(H/2-cam.y*cam.z));
+ drawGround(T);
+ const items=[...S.blds.map(b=>({k:b.x+b.y+BD[b.t].s*2-.5,f:()=>drawBld(b,T)})),...walkers.map(w=>({k:w.gx+w.gy,f:()=>drawChibi(w,T)}))];
+ if(placing){const d=BD[placing.t];items.push({k:999,f:()=>{X.globalAlpha=.6;drawBld({id:-1,t:placing.t,x:placing.x,y:placing.y},T);X.globalAlpha=1;poly([P(placing.x,placing.y),P(placing.x+d.s,placing.y),P(placing.x+d.s,placing.y+d.s),P(placing.x,placing.y+d.s)],canPlace(placing.t,placing.x,placing.y)?'rgba(80,255,80,.25)':'rgba(255,60,60,.35)','#fff',2)}})}
+ items.sort((a,b)=>a.k-b.k);for(const it of items)it.f();drawMist();
+ requestAnimationFrame(frame)}
+
+// --- 操作（ドラッグ・ピンチ・タップ）
+const ptr=new Map();let drag=null,pinch=null,moved=false;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;if(ptr.size===1)drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y};if(ptr.size===2){const[a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:cam.z}}});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&ptr.size===2){const[a,b]=[...ptr.values()];cam.z=clamp(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,.5,2.2);moved=true;return}
+ if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)moved=true;if(moved&&!placing){cam.x=drag.cx-dx/cam.z;cam.y=drag.cy-dy/cam.z;clampCam()}if(placing&&moved){const[gx,gy]=s2g(e.clientX,e.clientY);const s=BD[placing.t].s;placing.x=Math.round(gx-s/2);placing.y=Math.round(gy-s/2);updPlaceBtn()}}});
+cv.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(ptr.size===0){if(!moved)tapAt(e.clientX,e.clientY);drag=null}});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.z=clamp(cam.z*(e.deltaY<0?1.1:.9),.5,2.2)},{passive:false});
+function clampCam(){cam.x=clamp(cam.x,-N*TW*.5,N*TW*.5);cam.y=clamp(cam.y,0,N*TH)}
+function bAt(gx,gy){return S.blds.find(b=>gx>=b.x&&gx<b.x+BD[b.t].s&&gy>=b.y&&gy<b.y+BD[b.t].s)}
+function tapAt(sx,sy){if(placing){const[gx,gy]=s2g(sx,sy);const s=BD[placing.t].s;placing.x=Math.round(gx-s/2);placing.y=Math.round(gy-s/2);updPlaceBtn();return}
+ // 建物は高さがあるので、少し上もさがす
+ for(const z of[0,12,24,36]){const[gx,gy]=s2g(sx,sy+z*cam.z);const b=bAt(Math.floor(gx),Math.floor(gy));if(b){sfx('tap');selectB(b);return}}selectB(null)}
+function canPlace(t,x,y){const s=BD[t].s;if(x<0||y<0||x+s>N||y+s>N)return false;for(let i=x;i<x+s;i++)for(let j=y;j<y+s;j++){if(isStreet(i,j))return false;if(bAt(i,j))return false}return true}
+
+/* ===== UI ===== */
+function hud(){S.shops=S.blds.filter(b=>BD[b.t].cap&&staffIn(b).length).length;$('hGold').textContent=fmt(S.gold)+'G';$('hGold').classList.toggle('neg',S.gold<0);const y=Math.floor(S.month/12)+1,m=S.month%12+1;$('hMonth').textContent=`${y}年目 ${m}月`;$('hRep').textContent='★'+S.rep.toFixed(1);$('hStaff').textContent=S.staff.length+'人';
+ const left=Math.max(0,S.last+S.hourSec-now());$('hNext').textContent=`締めまで ${Math.floor(left/60)}分`;$('bHeist').classList.toggle('lock',!heistOpen());$('bApps').querySelector('.badge').textContent=S.apps.length||'';$('rankV').textContent=villageRank()}
+function villageRank(){const shops=S.blds.filter(b=>BD[b.t].cap).length;const sc=shops*2+S.rep*2+S.staff.length*.5;return sc>=40?'都':sc>=26?'城下町':sc>=16?'町':'村'}
+function heistOpen(){if(typeof storyOpens==='function')return storyOpens().some(o=>/潜入/.test(o))||S.heists>0;return S.month>=3}
+setInterval(()=>{hud();const r=catchUp();if(r&&r.length)showReport(r[r.length-1],r.length)},1000);
+function selectB(b){sel=b?b.id:null;const pn=$('bpanel');if(!b){pn.style.display='none';return}pn.style.display='block';renderPanel(b)}
+function rankChip(r){return`<span class="rk" style="background:${RCOL[r]||'#999'}">${r}</span>`}
+function renderPanel(b){const d=BD[b.t],ss=staffIn(b),pn=$('bpanel');
+ let h=`<div class="bp-h"><b>${d.icon} ${d.n}</b><button class="x2" id="bpX">✕</button></div><div class="bp-d">${d.desc}</div>`;
+ if(d.cap){const rev=bRevenue(b),sal=ss.reduce((a,s)=>a+salaryOf(s),0);h+=`<div class="bp-m">月の見込み：売上 ${fmt(rev)}G − 給料 ${fmt(sal)}G − 維持費 ${fmt(d.up)}G ＝ <b class="${rev-sal-d.up<0?'neg':'pos'}">${fmt(rev-sal-d.up)}G</b>${yabaNear(b)?`<br><span class="neg">となりから黒いモヤが来ています（やる気↓）</span>`:''}</div>`}
+ if(d.kind==='guard')h+=`<div class="bp-m">村の守り：${Math.round(defense()*100)}%</div>`;
+ if(d.slots){h+=`<div class="slots">`;for(let i=0;i<d.slots;i++){const st=ss[i];if(st){const p=P_(st.pid),r=shownRank(st);const ttl=titleOf(st);
+   h+=`<div class="slot">${rankChip(r)}<div class="sn"><b>${esc(p.name)}</b> Lv${lvOf(st)}${ttl?` <span class="ttl">${ttl}</span>`:''}<br><small>満足度 ${Math.round(st.mood)}　${st.rev?'':'（ランクは面接の印象）'}</small></div><button class="btn s" data-talk="${p.id}">面談</button><button class="btn s r" data-off="${p.id}">外す</button></div>`}
+  else h+=`<div class="slot empty"><span>空き</span><button class="btn s y" data-put="${b.id}">人を置く</button></div>`}h+=`</div>`}
+ if(b.t==='tavern')h+=`<button class="btn y wide" id="bpApps">応募者と面接する（${S.apps.length}人）</button>`;
+ pn.innerHTML=h;$('bpX').onclick=()=>selectB(null);
+ pn.querySelectorAll('[data-put]').forEach(e=>e.onclick=()=>openPut(b));
+ pn.querySelectorAll('[data-off]').forEach(e=>e.onclick=()=>{const st=S.staff.find(s=>s.pid===e.dataset.off);st.b=null;save();sfx('tap');renderPanel(b)});
+ pn.querySelectorAll('[data-talk]').forEach(e=>e.onclick=()=>talk(S.staff.find(s=>s.pid===e.dataset.talk)));
+ const ap=$('bpApps');if(ap)ap.onclick=openApps}
+function openPut(b){const d=BD[b.t];const free=S.staff.filter(s=>!s.b);const list=free.length?free:S.staff.filter(s=>s.b!==b.id);
+ openModal(`${d.n}に置く人`,`<div class="note">${d.job?`この職場に向いている人には「向いてる」が付きます。`:''}</div><div class="plist">${list.map(st=>{const p=P_(st.pid),fit=d.job&&p.jobs.includes(d.job);const cur=bOf(st);return`<button class="pcard" data-p="${p.id}">${rankChip(shownRank(st))}<div><b>${esc(p.name)}</b>（${p.age}）${fit?'<span class="fit">向いてる</span>':''}<br><small>${esc(typeName(p.type))}　得意：${p.jobs.map(jobName).join('・')}${cur?`<br>いま：${BD[cur.t].n}`:''}</small></div></button>`}).join('')||'<div class="note">社員がいません。酒場で面接しましょう。</div>'}</div>`);
+ $('mB').querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{const st=S.staff.find(s=>s.pid===e.dataset.p);if(staffIn(b).length>=d.slots){toast('空きがありません','bad');return}st.b=b.id;save();sfx('ok');closeModal();renderPanel(b);toast(`${P_(st.pid).name} を ${d.n} に置きました`,'ok');checkStory()})}
+
+// --- 面談（メッキがはがれる）
+function talk(st){const p=P_(st.pid);
+ if(st.rev){openModal('面談',`<div class="talk">${rankChip(shownRank(st))} <b>${esc(p.name)}</b><p>「${esc(pick(p.lines||['はい']))}」</p><p class="note">${isYaba(st)?'もう本当の評価はわかっています。辞めてもらうこともできます。':'経験値：'+(p.blame==='self'?'ちゃんと積み上がっている':'ほとんど積み上がっていない')}</p>${isYaba(st)?`<button class="btn r" id="fireB">辞めてもらう</button>`:''}</div>`);const f=$('fireB');if(f)f.onclick=()=>fire(st);return}
+ const ranks=RANKS.slice(RANKS.indexOf(p.impression||'R'),undefined).reverse();// SSR→…
+ const steps=isYaba(st)?RANKS.slice(0,RANKS.indexOf(p.impression||'SR')+1).reverse():null;
+ const b=bOf(st);const qs=isYaba(st)?[
+   ['最近、店の数字が落ちているようだが',(p.lines&&p.lines[0])||'私悪くないです'],
+   ['お客さんから声が届いている',(p.lines&&p.lines[1])||'それほんとに私ですか？'],
+   ['持ち場を離れていると聞いた',(p.lines&&p.lines[2])||'聞いてないです'],
+   ['……',p.iv&&p.iv.ownPart||'私、前の村ではSSRって呼ばれてたんですけど']]:[
+   ['最近どうだ？',p.iv&&p.iv.afterWarn||'はい、なんとか'],['困っていることは？',p.iv&&p.iv.ownPart||'特にないです']];
+ let i=0;const card=r=>`<div class="card2" id="c2"><div class="c2r" style="background:${RCOL[r]}">${r}</div><div class="c2n">${esc(p.name)}</div></div>`;
+ openModal('面談',`<div class="talkwrap">${card(isYaba(st)?steps[0]:shownRank(st))}<div class="tlog" id="tlog"></div><button class="btn y" id="tNext">話す</button></div>`);
+ const next=()=>{const log=$('tlog');if(!log)return;if(i<qs.length){const[q,a]=qs[i];log.innerHTML+=`<p class="kq">王「${esc(q)}」</p><p class="ka">${esc(p.name)}「${qt(a)}」</p>`;log.scrollTop=1e4;
+   if(isYaba(st)){const r=steps[Math.min(steps.length-1,i+1)];const c=$('c2');c.classList.remove('peel');void c.offsetWidth;c.classList.add('peel');c.querySelector('.c2r').textContent=r;c.querySelector('.c2r').style.background=RCOL[r];sfx(r==='N-'?'stamp':'peel');if(r==='N-')c.classList.add('stamp')}
+   i++;if(i>=qs.length)$('tNext').textContent='……'}
+  else{st.rev=1;save();closeModal();if(isYaba(st))blackLines(['面接の印象だけで、SSRだと思ってしまった……','見る目が、なかった……'],()=>{blackLines(['……ゲームだからだと思ってる？','現実のマネジメントは、もっとドロドロしてるぜ。'],()=>{if(b)renderPanel(b)},true)});
+   else{const tr=trueRank(st);const up=RANKS.indexOf(tr)>RANKS.indexOf(p.impression||'N');sfx(up?'shine':'ok');toast(up?`${p.name} の本当の評価は ${tr}！ 面接では見えなかった光るもの`:`${p.name} の本当の評価は ${tr}`,'ok');if(b)renderPanel(b)}}};
+ $('tNext').onclick=next;next()}
+function blackLines(lines,done,big){const el=document.createElement('div');el.className='black';document.body.appendChild(el);let i=0;const show=()=>{if(i>=lines.length){el.remove();done&&done();return}el.innerHTML=`<div class="bl${big?' big':''}">${lines[i]}</div><div class="bln">▼</div>`;i++};el.onclick=show;show()}
+function fire(st){const p=P_(st.pid);closeModal();confirmBox(`<b>${esc(p.name)}</b> に辞めてもらいますか？`,()=>{const b=bOf(st);quit(st);blackLines([`${esc(p.name)}「${esc(pick(['後悔しますよ','この村、ブラックですよね','私がいないと回らないと思いますけど']))}」`],()=>{if(b){for(const o of S.blds){const d=Math.hypot(o.x-b.x,o.y-b.y);if(d<6)for(const s of staffIn(o))s.mood=clamp(s.mood+12,0,100)}}save();toast('まわりの社員「正直、助かりました」','ok');if(b)renderPanel(b);checkStory()})},'辞めてもらう')}
+
+const qt=t=>esc(String(t||'……').replace(/^「([\s\S]*)」$/,'$1'));
+// --- 応募者と面接
+const QS=[['pr','自己PRを聞く',0],['roleplay','ロープレをさせる',1],['salaryQ','「給料を上げるには何が必要？」',1],['ownPart','「前の職場で、自分にできたことは？」',1],['reverseQ','逆質問を聞く',1]];
+function openApps(){refreshApps();const list=S.apps.map(a=>{const p=P_(a.pid);return`<button class="pcard" data-a="${p.id}">${rankChip(p.impression||'R')}<div><b>${esc(p.name)}</b>（${p.age}）<br><small>${esc(p.bio||'')}</small><br><small class="note">${3-(S.month-a.m)}か月以内に決めないと、他の村へ流れます</small></div></button>`}).join('');
+ openModal('酒場：応募者',`<div class="note">ランクは<b>面接の印象</b>です。話がうまい人ほど高く出ます。質問は1人3つまで。</div><div class="plist">${list||'<div class="note">今は応募者がいません。来月また来ます。</div>'}</div>`);
+ $('mB').querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>interview(e.dataset.a))}
+function interview(pid){const a=S.apps.find(x=>x.pid===pid),p=P_(pid);a.q=a.q||[];
+ const used=a.q.filter(k=>k!=='pr'&&k!=='warn'&&k!=='retry').length;const log=a.q.map(k=>{const L={pr:p.pr,roleplay:p.iv&&p.iv.roleplay,warn:p.iv&&p.iv.afterWarn,retry:p.iv&&p.iv.retry,salaryQ:p.iv&&p.iv.salaryQ,ownPart:p.iv&&p.iv.ownPart,reverseQ:p.iv&&p.iv.reverseQ}[k];const Q={pr:'自己PRをどうぞ',roleplay:'（ロープレ）お客さんが来ました',warn:'（一言注意）今のは、もうひと声おすすめしてほしい',retry:'（もう一回）',salaryQ:'給料を上げるには何が必要だと思う？',ownPart:'前の職場で、自分にできたことは？',reverseQ:'何か質問はありますか？'}[k];return`<p class="kq">王「${Q}」</p><p class="ka">${esc(p.name)}「${qt(L)}」</p>`}).join('');
+ const all=a.q.map(k=>({pr:p.pr,roleplay:p.iv&&p.iv.roleplay,warn:p.iv&&p.iv.afterWarn,retry:p.iv&&p.iv.retry,salaryQ:p.iv&&p.iv.salaryQ,ownPart:p.iv&&p.iv.ownPart,reverseQ:p.iv&&p.iv.reverseQ}[k]||'')).join('');const dd=(all.match(/でも|だって|私的には/g)||[]).length;
+ let btns='';if(!a.q.includes('pr'))btns+=`<button class="btn s" data-q="pr">自己PRを聞く</button>`;
+ if(used<3){for(const[k,l]of QS.slice(1))if(!a.q.includes(k))btns+=`<button class="btn s" data-q="${k}">${l}</button>`}
+ if(a.q.includes('roleplay')&&!a.q.includes('warn'))btns+=`<button class="btn s y" data-q="warn">一言注意する</button>`;if(a.q.includes('warn')&&!a.q.includes('retry'))btns+=`<button class="btn s y" data-q="retry">もう一回やらせる</button>`;
+ openModal('面接',`<div class="ivh">${rankChip(p.impression||'R')} <b>${esc(p.name)}</b>（${p.age}）　${esc(p.bio||'')}<br><small>印象ランク（王の見立て）　質問 ${used}/3　「でも・だって・私的には」${dd}回</small></div><div class="tlog">${log||'<p class="note">何を聞きますか？　見抜くいちばん確実な方法は、ロープレの途中で一言注意してみること。</p>'}</div><div class="qb">${btns}</div><div class="qb"><button class="btn r" id="ivNo">見送る</button><button class="btn y" id="ivYes">採用する</button></div>`);
+ $('mB').querySelectorAll('[data-q]').forEach(e=>e.onclick=()=>{a.q.push(e.dataset.q);save();sfx('tap');interview(pid)});
+ $('ivNo').onclick=()=>{S.apps=S.apps.filter(x=>x!==a);S.used.push(pid);save();toast(`${p.name} を見送りました`);openApps()};
+ $('ivYes').onclick=()=>{S.apps=S.apps.filter(x=>x!==a);addStaff(p,null);save();sfx('ok');toast(`${p.name} を採用！ 建物をタップして配置しよう`,'ok');closeModal();checkStory()}}
+
+// --- 社員一覧
+function openStaff(){const rows=S.staff.map(st=>{const p=P_(st.pid),b=bOf(st);return`<div class="srow">${rankChip(shownRank(st))}<div><b>${esc(p.name)}</b> Lv${lvOf(st)} ${titleOf(st)?`<span class="ttl">${titleOf(st)}</span>`:''}<br><small>${esc(typeName(p.type))}　${b?BD[b.t].n:'<span class="neg">配置なし</span>'}　満足度${Math.round(st.mood)}　給料${fmt(salaryOf(st))}G</small></div></div>`}).join('');
+ openModal(`社員（${S.staff.length}人）`,`<div class="note">ランクは面談するまで「面接の印象」です。給料も印象ランクの分を払っています。</div>${rows||'なし'}`)}
+// --- 建てる
+function openBuild(){const list=BUILD_ORDER.map(t=>{const d=BD[t];const ok=S.gold>=d.cost;return`<button class="bcard${ok?'':' no'}" data-t="${t}"><div class="bi">${d.icon}</div><b>${d.n}</b><small>${d.desc}</small><div class="bc">${fmt(d.cost)}G　維持費 ${fmt(d.up)}G/月</div></button>`}).join('');
+ openModal('建てる',`<div class="bgrid">${list}</div>`);$('mB').querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{const t=e.dataset.t;if(S.gold<BD[t].cost){toast('お金が足りません','bad');return}closeModal();startPlace(t)})}
+function startPlace(t){const s=BD[t].s;let best=null;for(let r=0;r<N&&!best;r++)for(let x=0;x<N&&!best;x++)for(let y=0;y<N&&!best;y++)if(Math.abs(x-10)+Math.abs(y-10)<=r+2&&canPlace(t,x,y))best=[x,y];placing={t,x:best?best[0]:2,y:best?best[1]:2};$('placebar').style.display='flex';updPlaceBtn();selectB(null)}
+function updPlaceBtn(){$('pOk').classList.toggle('dis',!canPlace(placing.t,placing.x,placing.y))}
+$('pOk').onclick=()=>{if(!placing||!canPlace(placing.t,placing.x,placing.y)){toast('ここには建てられません（道の上・建物の上はダメ）','bad');return}const d=BD[placing.t];S.gold-=d.cost;const b={id:S.nid++,t:placing.t,x:placing.x,y:placing.y};S.blds.push(b);placing=null;$('placebar').style.display='none';save();sfx('build');toast(`${d.n} を建てました${d.slots?'。人を置かないと稼ぎません':''}`,'ok');selectB(b);checkStory()};
+$('pNo').onclick=()=>{placing=null;$('placebar').style.display='none'};
+
+// --- 月の報告
+function showReport(r,n){if(!r)return;const rows=r.rows.map(x=>`<tr${x.closed?' class="cl"':''}><td>${x.n}${x.closed?'（休業中）':''}</td><td>${fmt(x.sales)}</td><td>-${fmt(x.sal)}</td><td>-${fmt(x.up)}</td><td class="${x.pr<0?'neg':'pos'}">${x.pr<0?'':'+'}${fmt(x.pr)}</td></tr>`).join('');
+ openModal(`📜 ${n>1?`留守のあいだ ${n}か月分 ／ 最新：`:''}${Math.floor((r.m-1)/12)+1}年目 ${(r.m-1)%12+1}月の報告`,`<div class="rtot">合計 <b class="${r.total<0?'neg':'pos'}">${r.total<0?'':'+'}${fmt(r.total)}G</b>　金庫 ${fmt(S.gold)}G　評判 ★${S.rep.toFixed(1)}</div><table class="rt"><tr><th>職場</th><th>売上</th><th>給料</th><th>維持費</th><th>残り</th></tr>${rows}</table>${r.ev.length?`<h4>起きたこと</h4><ul>${r.ev.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}${r.quit.length?`<h4 class="neg">辞めた人</h4><ul>${r.quit.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}${r.lvup.length?`<h4>育った人</h4><ul>${r.lvup.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}${r.rev.length?`<h4>口コミ</h4><ul class="rv">${r.rev.map(v=>`<li><span class="st">${'★'.repeat(v.star)}${'☆'.repeat(5-v.star)}</span> ${esc(v.n)}「${esc(v.t)}」</li>`).join('')}</ul>`:''}`,()=>checkStory())}
+
+// --- 潜入
+function openHeist(){if(!heistOpen()){toast('物語を進めると解放されます','bad');return}
+ if(typeof Stealth==='undefined'||!Stealth.maps){toast('潜入はまだ準備中です','bad');return}
+ const maps=Stealth.maps;const team=S.staff.slice().sort((a,b)=>{const j=s=>['scout','lock','hunter','decoy'].some(k=>P_(s.pid).jobs.includes(k))?0:1;return j(a)-j(b)});
+ openModal('潜入：となりの村へ',`<div class="note">連れていく人を4人まで選んで、行き先を選びます。ヤバ社員を連れていくと、勝手に音を立てることも。</div><div class="plist" id="tm">${team.map(st=>{const p=P_(st.pid);const jb=['scout','lock','hunter','decoy'].find(k=>p.jobs.includes(k));return`<label class="pcard"><input type="checkbox" data-s="${p.id}">${rankChip(shownRank(st))}<div><b>${esc(p.name)}</b><br><small>${jb?jobName(jb):'得意：'+p.jobs.map(jobName).join('・')}</small></div></label>`}).join('')}</div><div class="qb">${maps.map((m,i)=>`<button class="btn y" data-m="${i}">${esc(m.name||('村'+(i+1)))}${m.diff?`（${esc(m.diff)}）`:''}</button>`).join('')}</div>`);
+ $('mB').querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{const ids=[...$('mB').querySelectorAll('[data-s]:checked')].map(x=>x.dataset.s).slice(0,4);if(!ids.length){toast('1人以上選んでください','bad');return}
+  const tm=ids.map(id=>{const p=P_(id);const jb=['scout','lock','hunter','decoy'].find(k=>p.jobs.includes(k))||['scout','lock','hunter','decoy'][ids.indexOf(id)%4];const st=S.staff.find(x=>x.pid===id);return{id,name:p.name,job:jb,yaba:p.tier==='yaba',rev:!!(st&&st.rev)}});
+  const m=maps[+e.dataset.m];closeModal();Stealth.open({mapId:m.id||+e.dataset.m,team:tm,gate:{yaba:Math.random()<.3}},res=>{heistResult(res,tm)})})}
+function heistResult(res,tm){if(!res)return;if(res.ok)S.heists++;S.gold+=res.gold||0;const got=[];for(const nm of res.recruits||[]){const used=new Set([...S.used,...S.staff.map(x=>x.pid)]);const p=people().find(q=>q.name===nm&&!used.has(q.id))||pickPeople(1,q=>q.tier!=='great')[0];if(p){addStaff(p,null);got.push(p.name)}}
+ for(const id of res.caught||[]){const st=S.staff.find(s=>s.pid===id);if(st){st.mood=clamp(st.mood-20,0,100);st.b=null}}save();
+ openModal(res.ok?'潜入成功！':'潜入失敗……',`<p>持ち帰ったお金：<b>${fmt(res.gold||0)}G</b></p>${got.length?`<p>連れて帰った人：${got.map(esc).join('、')}（面談するまで本当の評価はわかりません）</p>`:''}${(res.caught||[]).length?`<p class="neg">つかまった人は配置が外れ、しばらく元気がありません。</p>`:''}`,()=>checkStory())}
+
+// --- 物語
+function checkStory(){if(typeof storyNext!=='function'||typeof playStory!=='function')return;if(document.getElementById('vn'))return;const id=storyNext();if(id)setTimeout(()=>{if(!document.getElementById('vn')&&$('mod').style.display!=='flex')playStory(id,()=>{S.story.seen[id]=1;save();hud();checkStory()})},500)}
+
+// --- ボタン
+$('bBuild').onclick=()=>{sfx('tap');openBuild()};$('bStaff').onclick=()=>{sfx('tap');openStaff()};$('bApps').onclick=()=>{sfx('tap');openApps()};
+$('bRep').onclick=()=>{sfx('tap');S.reports[0]?showReport(S.reports[0],1):toast('まだ報告はありません。1か月たつと届きます')};
+$('bStory').onclick=()=>{sfx('tap');if(typeof openStoryList==='function')openStoryList();else toast('物語は準備中です')};$('bHeist').onclick=()=>{sfx('tap');openHeist()};
+$('bFast').onclick=()=>{sfx('coin');const r=monthTick();S.last=now();hud();showReport(r,1)};
+$('bMenu').onclick=()=>{openModal('設定',`<div class="qb"><button class="btn" id="sSnd">${S.sound?'音：オン':'音：オフ'}</button><button class="btn r" id="sReset">最初からやり直す</button></div><p class="note">これは新しい版（v2）の試作です。友だちに配っている今の版はそのまま残っています。</p>`);$('sSnd').onclick=()=>{S.sound=!S.sound;save();closeModal()};$('sReset').onclick=()=>confirmBox('セーブを消して最初からやり直しますか？',resetAll,'消す')};
+
+// --- 起動
+function boot(){resize();if(!S.blds.length)setupVillage();const[hx,hy]=P(11,11);cam.x=hx;cam.y=hy;cam.z=Math.min(1.2,Math.max(.6,Math.min(W/(N*TW*.75),H/(N*TH*.75))));
+ hud();requestAnimationFrame(frame);
+ const after=()=>{const r=catchUp();if(r&&r.length)showReport(r[r.length-1],r.length);else checkStory();if(!S.tut){S.tut=1;save();toast('建物をタップすると、人を置いたり面談できます','ok')}};
+ if(typeof storyBoot==='function')storyBoot(()=>{save();after()});else after()}
+boot();

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>story.js テスト</title>
+<style>body{font-family:sans-serif;margin:12px;background:#f4efe4}button{font-size:15px;margin:4px;padding:8px 12px}#log{font-size:13px;white-space:pre-wrap}</style>
+</head><body>
+<h3>story.js テスト（S なし）</h3>
+<div id="btns"></div>
+<button id="boot">storyBoot</button>
+<button id="next">storyNext を表示</button>
+<div id="log"></div>
+<script src="story.js"></script>
+<script>
+const log=m=>{document.getElementById('log').textContent+=m+'\n'};
+['open','ch0','ch1','ch2','closed','ch5'].forEach(id=>{const b=document.createElement('button');b.textContent=id;b.dataset.id=id;
+  b.onclick=()=>playStory(id,()=>log('end:'+id),{shop:'パン屋'});document.getElementById('btns').appendChild(b)});
+document.getElementById('boot').onclick=()=>storyBoot(f=>log('boot done:'+f));
+document.getElementById('next').onclick=()=>log('next:'+storyNext()+' opens:'+storyOpens().join(','));
+</script>
+</body></html>
