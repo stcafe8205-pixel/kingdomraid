@@ -7,7 +7,7 @@ const CAST={
   serena:{n:'？？？',img:'a/p_serena.webp',c:'#58a8ff'},
   witch:{n:'見習い魔女',img:'a/p_witch.webp',alt:'a/witch.webp',c:'#9a5ad8'},
   garudo:{n:'剣王ガルド',img:'a/p_garudo.webp',c:'#c0392b'},
-  yabako:{n:'ヤバ子',img:'a/p_yabako.webp',c:'#e0489a'},
+  yabako:{n:'ローザ',img:'a/p_yabako.webp',c:'#e0489a'},
   '':{n:'',c:'#888'}
 };
 const BGS={
@@ -20,11 +20,12 @@ const BGS={
 const STORY={
   open:{title:'とある王国の、最後の日',lines:[
     {bg:'ruin',w:'',t:'――とある王国の、最後の日。'},
-    {w:'',t:'王は、ヤバ子の給料を上げた。<br>「これで、もっと頑張ってくれるはずだ」と信じて。'},
+    {w:'',t:'王は、家臣ローザの給料を上げた。<br>「これで、もっと頑張ってくれるはずだ」と信じて。'},
     {w:'yabako',t:'えー、王さま太っ腹〜♪<br>じゃ、来月から隣の国で働きまーす。みんなも連れてくね！'},
-    {w:'',t:'民の8割が、ヤバ子についていった。<br>城には、王ひとりが残された。'},
+    {w:'',t:'民の8割が、ローザについていった。<br>城には、王ひとりが残された。'},
     {w:'',t:'ヤバいやつというのは――<br>給料を上げようが、ヤバいままなのだ……'},
     {w:'',t:'<div style="text-align:center;font-size:clamp(26px,6vw,44px);color:#ff4a4a;letter-spacing:.12em;text-shadow:0 3px 0 #000">BAD END</div><div style="text-align:center">王国、消滅。</div>'},
+    {w:'',t:'のちに人々は、彼女をこう呼んだ。<br><span style="font-size:1.4em;color:#ff7ab0">――「ヤバ子」と。</span>'},
     {bg:'night',w:'',t:'……これは、ありえたかもしれない未来。'},
     {w:'',t:'人を見る目を持つ王だけが、国を大きくできる。<br>さあ、あなたの物語を始めよう。'}
   ]},
