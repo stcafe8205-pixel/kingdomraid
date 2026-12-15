@@ -11,6 +11,8 @@ const FONT='"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothi
  凡例  .草地  ,道  #石塀  f木の柵  H建物  T木  "草むら(隠)  o樽(隠)  :建物の影(隠)
        L街灯(消せる)  F かがり火  D鍵つき扉  $金庫  r鳴子  w井戸  ~水  E出口
  向き（度）：0=右下  90=左下  180=左上  270=右上（画面上の見た目） */
+// むずかしさ：視界の広さ・気づく速さ・「？」の引き方（ふつう・むずかしいは調整用の数字をここに集める）
+const TUNE={easy:{see:.72,R:.88,decay:.42},normal:{see:.88,R:.95,decay:.34},hard:{see:1,R:1,decay:.28}};
 const MAPS=[
 {id:'easy',name:'こむぎ村',diff:'やさしい',corp:'こむぎベーカリー',desc:'見張り2人ののどかな村。まずはここで。',
  grid:[
@@ -276,7 +278,7 @@ function open(opts,onEnd){if(G)close(true);opts=opts||{};
  onEndCb=onEnd||null;
  G={map,t:0,phase:'intro',phaseT:0,alert:clamp(opts.startAlert|0,0,3),acc:0,calm:0,cd:null,dawn:map.dawn||180,slow:0,bang:null,kick:0,banner:null,floats:[],rings:[],stonesF:[],win:[],
   touched:false,mute:false,retreatT:-99,hb:0,hbPulse:0,riseT:0,lastMeter:0,followT:99,aim:false,closed:false,overT:0,res:null,ui:[],reinfN:0,yabaGate:!!((opts.gate&&opts.gate.yaba)||map.yabaGate)};
- G.maxAlert=G.alert;if(G.alert===3)G.cd=60;
+ G.tune=TUNE[map.id]||TUNE.normal;G.hiyari=0;G.maxAlert=G.alert;if(G.alert===3)G.cd=60;
  build(map,opts);
  let team=(opts.team&&opts.team.length?opts.team:[{id:'t1',name:'あおい',job:'scout'},{id:'t2',name:'けんた',job:'lock'},{id:'t3',name:'ゆい',job:'hunter'},{id:'t4',name:'そうた',job:'decoy'}]).slice(0,4);
  const HAIR=['#3a2a1a','#7a4a2a','#2a2a3a','#b07a3a','#5a3a5a','#1a1a1a'];
@@ -385,7 +387,7 @@ function emit(x,y,r,src){G.rings.push({x,y,r,t:0,c:src==='run'?'255,220,140':'25
 function investigate(g,x,y,fast){g.st='inv';g.gx=x;g.gy=y;g.path=pathTo(g,x,y);g.q=1;g.fast=!!fast;g.timer=0}
 function endYaba(g){if(!g.ys)return;g.ys=null;g.yt=rnd(9,15);g.st='ret';g.path=retPath(g)}
 function retPath(g){const p=g.mode==='post'?g.route[0]:g.route[g.wi%g.route.length];return pathTo(g,p[0],p[1])}
-function gRange(g){return(g.kind==='dog'?3.4:5.4)*(1+.1*G.alert)}
+function gRange(g){return(g.kind==='dog'?3.4:5.4)*(1+.1*G.alert)*G.tune.R}
 function gFov(g){return((g.kind==='dog'?52:72)+8*G.alert)*D2R}
 function gSpd(g){return(g.kind==='dog'?1.7:1.25)*(1+.14*G.alert)}
 
@@ -500,20 +502,20 @@ function seeRate(g,m){const dx=m.x-g.x,dy=m.y-g.y,d=Math.hypot(dx,dy);let r=0;
  if(g.kind==='dog'){const sm=1.7+.25*G.alert;if(d<sm&&hideKind(m.x,m.y)!==2)r=1.6*(1.3-d/sm)}
  let R=gRange(g),F=gFov(g)/2;if(g.ys==='gossip'){R=1.7;F=.4}
  if(d>R)return r;
- if(Math.abs(angN(Math.atan2(dy,dx)-g.dir))>F&&d>.8)return r;
+ const off=Math.abs(angN(Math.atan2(dy,dx)-g.dir));if(off>F&&d>.8)return r;const side=off>F*.6&&d>.8?.5:1;// 視界のはし（目のすみ）は気づくのが半分の速さ
  if(m.hidden&&d>1.3)return r;
  if(!los(g.x,g.y,m.x,m.y))return r;
  const L=Math.max(lightAt(m.x,m.y),g.kind==='guard'?(1-d/1.9)*.7:0),eff=R*(m.run?1:(.42+.58*L));
  if(d>eff)return r;
- let k=(.55+1.6*(1-d/eff))*(.45+L)*(m.run?2.1:m.moving?1:.55);if(g.yaba)k*=.7;
+ let k=(.55+1.6*(1-d/eff))*(.45+L)*(m.run?2.1:m.moving?1:.55)*side*G.tune.see;if(g.yaba)k*=.7;
  return Math.max(r,k)}
 function detect(dt){const act=G.team.filter(m=>m.st==='on');
  for(const g of G.guards){if(g.st==='caught')continue;let best=0,bm=null;
   for(const m of act){const r=seeRate(g,m);if(r>best){best=r;bm=m}}
   if(g.st==='chase'){if(bm){g.gx=bm.x;g.gy=bm.y;g.tgt=bm;g.lost=0}}
   else if(best>0){if(g.ys)endYaba(g);g.meter=Math.min(1,g.meter+best*dt);g.sx=bm.x;g.sy=bm.y;
-   if(g.meter>=1)exclaim(g,bm);else if(g.st!=='sus'){g.st='sus';g.path=[];g.q=0;if(!g.bubble)say(g,g.kind==='dog'?'クン…？':'…ん？',1.2)}}
-  else g.meter=Math.max(0,g.meter-.28*dt);
+   if(g.meter>=1){g.hy=0;exclaim(g,bm)}else if(g.st!=='sus'){g.st='sus';g.path=[];g.q=0;if(!g.bubble)say(g,g.kind==='dog'?'クン…？':'…ん？',1.2)}}
+  else{if(g.meter>=.6)g.hy=1;g.meter=Math.max(0,g.meter-G.tune.decay*dt);if(g.meter===0&&g.hy){g.hy=0;if(g.st!=='chase'){G.hiyari++;const m0=G.team[G.sel]||G.team[0];floatT(m0.x,m0.y,'ヒヤリ…','#ffd27a',36)}}}
   // つかまる
   for(const m of act){if(m.st!=='on'||g.ys==='sleep')continue;const d=dist(g.x,g.y,m.x,m.y);if(d<.58&&(!m.hidden||g.meter>.5||g.st==='chase'))catchM(g,m)}}
  // 見張りの水晶
@@ -535,7 +537,7 @@ function catchM(g,m){if(g.st!=='chase'){G.acc+=g.yaba?.5:1;G.calm=0;while(G.acc>
  for(const o of G.guards)if(o.tgt===m&&o!==g){o.st='search';o.timer=3;o.tgt=null;o.path=[]}pickNext()}
 function closeExits(){G.closed=true;G.cd=0;snd('alarm');banner('出口が閉まった！',3,'#ff8a8a');for(const m of G.team)if(m.st==='on'){m.st='caught';floatT(m.x,m.y,'閉じこめられた…','#ff8a8a',44)}}
 function endGame(){if(G.phase==='over')return;G.phase='over';G.overT=0;const esc=G.team.filter(m=>m.st==='esc');
- G.res={ok:esc.length>0,gold:esc.reduce((s,m)=>s+m.gold,0),recruits:esc.flatMap(m=>m.rec),caught:G.team.filter(m=>m.st==='caught').map(m=>m.id),maxAlert:G.maxAlert,
+ G.res={ok:esc.length>0,gold:esc.reduce((s,m)=>s+m.gold,0),recruits:esc.flatMap(m=>m.rec),caught:G.team.filter(m=>m.st==='caught').map(m=>m.id),maxAlert:G.maxAlert,hiyari:G.hiyari,mapId:G.map.id,
   lost:G.team.filter(m=>m.st==='caught').reduce((s,m)=>s+m.gold,0),lostRec:G.team.filter(m=>m.st==='caught').flatMap(m=>m.rec)};
  snd(G.res.ok?'win':'lose')}
 function retreat(){// 撤退：出口のそばにいる人だけ帰れる
@@ -814,8 +816,9 @@ function resultDraw(){const r=G.res;X.fillStyle='rgba(6,8,24,.82)';X.fillRect(0,
  X.fillStyle=r.ok?'#20402e':'#40202a';X.strokeStyle=r.ok?'#8fffb0':'#ff9a9a';X.lineWidth=3;rr(x,y,w,h,18);X.fill();X.stroke();
  txt(r.ok?'潜入成功！':'潜入失敗…',W/2,y+36,30,r.ok?'#bfffd0':'#ffc0c0');
  const names=ids=>ids.map(id=>{const m=G.team.find(t=>t.id===id);return m?m.name:id}).join('、');
- const rows=[['持ち出した金額',fmtG(r.gold)+(r.lost?'（落とした '+fmtG(r.lost)+'）':''),'#ffe27a'],['引き抜いた人',r.recruits.length?r.recruits.join('、'):'なし','#e8c8ff'],['捕まった人',r.caught.length?names(r.caught):'なし',r.caught.length?'#ffb0b0':'#bfffd0'],['最大の警戒',r.maxAlert+'「'+ALN[r.maxAlert]+'」',ALC[r.maxAlert]==='#2f8a56'?'#9fffc0':'#ffc080']];
- rows.forEach((q,i)=>{const yy=y+82+i*38;txt(q[0],x+28,yy,14,'#cfd8ff','left',null);let s=q[1];X.font=`bold 15px ${FONT}`;while(X.measureText(s).width>250&&s.length>4)s=s.slice(0,-2);if(s!==q[1])s+='…';txt(s,x+w-28,yy,15,q[2],'right',null)});
+ const rows=[['持ち出した金額',fmtG(r.gold)+(r.lost?'（落とした '+fmtG(r.lost)+'）':''),'#ffe27a'],['引き抜いた人',r.recruits.length?r.recruits.join('、'):'なし','#e8c8ff'],['捕まった人',r.caught.length?names(r.caught):'なし',r.caught.length?'#ffb0b0':'#bfffd0'],['最大の警戒',r.maxAlert+'「'+ALN[r.maxAlert]+'」'+(r.hiyari?'　ヒヤリ'+r.hiyari+'回':''),ALC[r.maxAlert]==='#2f8a56'?'#9fffc0':'#ffc080']];
+ const st=r.ok?1+(r.caught.length?0:1)+(r.maxAlert<=1?1:0):0;if(st){X.font=`bold 22px ${FONT}`;txt('★'.repeat(st)+'☆'.repeat(3-st),W/2,y+62,20,'#ffd84a')}
+ rows.forEach((q,i)=>{const yy=y+86+i*36;txt(q[0],x+28,yy,14,'#cfd8ff','left',null);let s=q[1];X.font=`bold 15px ${FONT}`;while(X.measureText(s).width>250&&s.length>4)s=s.slice(0,-2);if(s!==q[1])s+='…';txt(s,x+w-28,yy,15,q[2],'right',null)});
  G.ui=[];btn(W/2-90,y+h-56,180,42,'村へもどる',()=>finish(),{bg:'#3a6ad0',size:17})}
 
 /* ===== ループ ===== */

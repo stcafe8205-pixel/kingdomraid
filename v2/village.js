@@ -16,11 +16,16 @@ const BD={
  dorm:   {n:'寮（福利厚生）',s:2,col:'#7f8c8d',wall:'#f4f4f4',icon:'🏠',cost:200*MAN,up:40*MAN,slots:0,kind:'welfare',mood:4,keep:1,desc:'満足度が上がり、引き抜かれにくくなる。'},
  rest:   {n:'休憩所（福利厚生）',s:1,col:'#27ae60',wall:'#e8f6e8',icon:'🍵',cost:60*MAN,up:15*MAN,slots:0,kind:'welfare',mood:3,desc:'小さな休憩所。満足度が少し上がる。'},
  school: {n:'研修所（福利厚生）',s:2,col:'#2c3e50',wall:'#eef2f6',icon:'📘',cost:240*MAN,up:60*MAN,slots:1,job:'trainer',kind:'welfare',exp:1.5,desc:'社員の育つ速さが上がる。'},
- vault:  {n:'金庫（守り）',s:2,col:'#7d6608',wall:'#d8d2c0',icon:'🔒',cost:180*MAN,up:30*MAN,slots:1,job:'ledger',kind:'guard',def:.25,desc:'お金を盗まれにくくする。帳簿係を置く。'},
- gate:   {n:'門番小屋（守り）',s:1,col:'#6e2c00',wall:'#e9d8c0',icon:'🛡️',cost:90*MAN,up:20*MAN,slots:1,job:'gate',kind:'guard',def:.3,desc:'門番を置く。門番がヤバいと意味がない。'},
- tower:  {n:'見張り台（守り）',s:1,col:'#784212',wall:'#e0c9a6',icon:'🔭',cost:110*MAN,up:20*MAN,slots:1,job:'watch',kind:'guard',def:.2,desc:'見張りを置く。'}
+ vault:  {n:'金庫（守り）',s:2,col:'#7d6608',wall:'#d8d2c0',icon:'🔒',cost:180*MAN,up:30*MAN,slots:1,job:'ledger',kind:'guard',def:.25,r:1.5,desc:'お金を盗まれにくくする。帳簿係を置く。'},
+ gate:   {n:'門番小屋（守り）',s:1,col:'#6e2c00',wall:'#e9d8c0',icon:'🛡️',cost:90*MAN,up:20*MAN,slots:1,job:'gate',kind:'guard',def:.3,r:4,desc:'門番を置く。門番がヤバいと、ほかの守りも意味がない。'},
+ tower:  {n:'見張り台（守り）',s:1,col:'#784212',wall:'#e0c9a6',icon:'🔭',cost:110*MAN,up:20*MAN,slots:1,job:'watch',kind:'guard',def:.2,r:6,desc:'見張りを置く。遠くまで見える。'},
+ crystal:{n:'見張りの水晶',s:1,col:'#6a5acd',wall:'#d8d0f0',icon:'🔮',cost:70*MAN,up:10*MAN,slots:0,kind:'gadget',def:.12,r:4.5,desc:'映った者を知らせる。人はいらないが、門番がヤバいと誰も見に行かない。'},
+ kennel: {n:'番犬小屋',s:1,col:'#8b5a2b',wall:'#e8d2b0',icon:'🐕',cost:60*MAN,up:12*MAN,slots:0,kind:'gadget',def:.1,r:3.5,desc:'においで気づく。走って逃げる夜盗に強い。'},
+ naruko: {n:'鳴子',s:1,col:'#a08050',wall:'#efe0c0',icon:'🎐',cost:20*MAN,up:2*MAN,slots:0,kind:'gadget',def:.05,r:2.5,desc:'ひもにかかると鳴る。安いが範囲はせまい。'},
+ lamp:   {n:'街灯',s:1,col:'#c08a30',wall:'#f5e6c0',icon:'🏮',cost:15*MAN,up:3*MAN,slots:0,kind:'gadget',def:.04,r:3,desc:'夜の暗がりを減らす。ほかの守りが見つけやすくなる。'}
 };
-const BUILD_ORDER=['bakery','market','farm','tavern','smith','apoth','inn','canteen','rest','dorm','school','gate','tower','vault'];
+const DEF_ITEMS=['gate','tower','vault','crystal','kennel','naruko','lamp'];
+const BUILD_ORDER=['bakery','market','farm','tavern','smith','apoth','inn','canteen','rest','dorm','school','gate','tower','vault','crystal','kennel','naruko','lamp'];
 const RANKS=['N-','N','R','SR','SSR'];
 const RCOL={'N-':'#8a8a8a',N:'#9aa4ad',R:'#3a9ad9',SR:'#b05ad8',SSR:'#e0a91a'};
 const SAL={'N-':20,N:20,R:23,SR:27,SSR:32};
@@ -51,7 +56,16 @@ function yabaNear(b){let n=0;for(const o of S.blds){if(o===b||!staffIn(o).some(i
 function staffPower(st,b){const p=P_(st.pid),d=BD[b.t];const fit=d.job&&p.jobs.includes(d.job)?1:.55;const rf={'N-':.5,N:.55,R:.7,SR:.85,SSR:1}[growRank(st)]+Math.min(.3,Math.max(0,lvOf(st)-45)*.005);
  const mood=.6+.4*(st.mood??70)/100;const pen=Math.max(.55,Math.pow(.85,yabaNear(b)));return(p.tier==='yaba'?.3:1)*fit*rf*mood*pen}
 function bRevenue(b){const d=BD[b.t];if(!d.cap)return 0;const demand=.7+.1*S.rep;return staffIn(b).reduce((a,st)=>a+d.cap*staffPower(st,b),0)*demand}
-function defense(){let d=0;for(const b of S.blds){const k=BD[b.t];if(k.kind!=='guard')continue;const ss=staffIn(b);if(!ss.length)continue;d+=ss.some(isYaba)?k.def*.1:k.def}return Math.min(.85,d)}
+// --- 守り：守りの点数 × 守りの届く範囲（死角があると下がる）。門番がヤバいと全部ゆるむ
+const bC=b=>{const z=BD[b.t].s/2;return[b.x+z,b.y+z]};
+function yabaGate(){return S.blds.some(b=>b.t==='gate'&&staffIn(b).some(isYaba))}
+function defActive(b){const k=BD[b.t];if(k.kind==='gadget')return true;if(k.kind!=='guard')return false;const ss=staffIn(b);return ss.length>0&&!ss.some(isYaba)}
+function defTargets(){return S.blds.filter(b=>BD[b.t].cap||b.t==='vault'||b.t==='hall')}
+function covered(b){const[cx,cy]=bC(b);return S.blds.some(o=>o!==b&&defActive(o)&&BD[o.t].r&&Math.hypot(bC(o)[0]-cx,bC(o)[1]-cy)<=BD[o.t].r+BD[b.t].s/2)||(b.t==='vault'&&defActive(b))}
+function defInfo(){let base=0;for(const b of S.blds){const k=BD[b.t];if(k.kind!=='guard'&&k.kind!=='gadget')continue;const ss=staffIn(b);if(k.kind==='guard'&&!ss.length)continue;base+=k.kind==='guard'&&ss.some(isYaba)?k.def*.1:k.def}
+ const tg=defTargets(),cov=tg.filter(covered),frac=tg.length?cov.length/tg.length:0,yg=yabaGate();let d=base*(.4+.6*frac);if(yg)d*=.35;
+ return{d:Math.min(.85,d),base,frac,blind:tg.filter(b=>!covered(b)),yg}}
+function defense(){return defInfo().d}
 
 // --- 初期化
 function pickPeople(n,filter){const used=new Set([...S.used,...S.staff.map(s=>s.pid),...S.apps.map(a=>a.pid)]);const pool=people().filter(p=>!used.has(p.id)&&(!filter||filter(p)));const out=[];while(out.length<n&&pool.length){out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}return out}
@@ -75,7 +89,7 @@ function monthTick(silent){const rep={m:S.month+1,rows:[],ev:[],rev:[],quit:[],l
  // 福利厚生
  const moodUp=S.blds.reduce((a,b)=>a+(BD[b.t].kind==='welfare'?(BD[b.t].mood||0):0),0),expM=S.blds.some(b=>b.t==='school'&&staffIn(b).length&&!staffIn(b).some(isYaba))?1.5:1;
  for(const st of S.staff){const p=P_(st.pid),b=bOf(st);st.m=(st.m||0)+1;
-  st.mood=clamp((st.mood??70)+moodUp-2+(b?-3*yabaNear(b):0)+(S.debtM?-8:0),0,100);
+  const m0=st.mood??70;st.mood=clamp(m0+(62-m0)*.15+moodUp-(b?3*yabaNear(b):0)-(S.debtM?5:0),0,100);// 何もしなければ62あたりに落ち着く。福利厚生で上がる
   if(!b)continue;const before=growRank(st);
   if(p.blame==='self')st.exp=(st.exp||0)+.4*expM*(.8+st.mood/250);else{st.exp=(st.exp||0)+.008*expM;if(Math.random()<.2)st.exp=Math.max(0,st.exp-.05)}
   const after=growRank(st);if(after!==before&&p.tier!=='yaba')rep.lvup.push(`${p.name} が ${after} になった！`)}
@@ -84,10 +98,16 @@ function monthTick(silent){const rep={m:S.month+1,rows:[],ev:[],rev:[],quit:[],l
  // 引き抜き（半年たってから）：優秀で満足度が低い人から。ヤバ社員には声がかからない
  if(S.month>=6&&Math.random()<.25){const keep=S.blds.some(b=>b.t==='dorm')?20:0;const c=S.staff.filter(s=>!isYaba(s)&&s.mood<55-keep).sort((a,b)=>lvOf(b)-lvOf(a))[0];if(c){quit(c);rep.quit.push(`${P_(c.pid).name} がとなりの村に引き抜かれた（満足度が低かった）`)}else if(Math.random()<.4)rep.ev.push('となりの村のヘッドハンターが来たが、誰もついていかなかった')}
  // 夜盗（中盤から）
- if((S.heists>0||S.month>=8)&&Math.random()<.18){const loss=Math.max(0,S.gold)*.12*(1-defense());if(loss>0){S.gold-=loss;rep.ev.push(`夜盗に入られ ${fmt(loss)}G 盗まれた${defense()<.2?'（守りが手薄）':''}`)}else rep.ev.push('夜盗が来たが、何も取れずに逃げた')}
+ if((S.heists>0||S.month>=8)&&Math.random()<.18)nightRaid(rep);
  for(const r of rep.rev)S.repHist.push(r.star);S.repHist=S.repHist.slice(-14);if(S.repHist.length)S.rep=Math.round(S.repHist.reduce((a,b)=>a+b,0)/S.repHist.length*10)/10;
  if(S.month%2===0)refreshApps();
  S.reports.unshift(rep);S.reports=S.reports.slice(0,6);save();return rep}
+const GATE_EXCUSE=['見てなかったです','私の担当の時間じゃないです','え、あれ泥棒だったんですか？','ちょっと休憩してただけです','聞いてないです'];
+function nightRaid(rep){S.raids=(S.raids||0)+1;const I=defInfo();const act=S.blds.filter(defActive).filter(b=>b.t!=='vault');
+ if(Math.random()<I.d){const b=act.length?pick(act):null;const by={gate:'門番が気づいて追い返した',tower:'見張り台から見つけて、夜盗は逃げていった',crystal:'見張りの水晶に映った夜盗が、あわてて逃げていった',kennel:'番犬に吠えられて、夜盗は何も取らずに逃げた',naruko:'鳴子がカラカラ鳴って、夜盗は逃げていった',lamp:'街灯で明るくて、夜盗は入るのをあきらめた'};rep.ev.push('🛡 夜盗が来たが、'+(b?by[b.t]:'何も取れずに逃げた'));return}
+ const loss=Math.max(0,S.gold)*.1;if(loss<=0){rep.ev.push('夜盗が来たが、金庫が空で何も取れずに帰った');return}S.gold-=loss;
+ let why=I.yg?`（門番「${pick(GATE_EXCUSE)}」）`:I.blind.length?`（${BD[I.blind[0].t].n}のあたりが死角だった）`:I.base<.2?'（守りが手薄）':'';
+ rep.ev.push(`夜盗に入られ ${fmt(loss)}G 盗まれた${why}`)}
 function quit(st){S.staff=S.staff.filter(s=>s!==st)}
 function catchUp(){const t=now();let n=Math.floor((t-S.last)/S.hourSec);if(n<=0)return 0;n=Math.min(n,12);S.last+=n*S.hourSec;if(t-S.last>S.hourSec)S.last=t;const reps=[];for(let i=0;i<n;i++)reps.push(monthTick(true));return reps}
 
@@ -113,7 +133,15 @@ function drawGround(t){
  // ランタン（街灯）
  for(const[x,y]of[[9.6,9.6],[12.4,9.6],[9.6,12.4],[12.4,12.4],[4,9.6],[17,12.4],[9.6,4],[12.4,17]]){const[a,b]=P(x,y,0);X.fillStyle='#4a3020';X.fillRect(a-1.5,b-26,3,26);X.fillStyle='rgba(255,210,120,.95)';X.beginPath();X.arc(a,b-28,4,0,7);X.fill()}}
 function tree(gx,gy,k){const[x,y]=P(gx,gy,0);X.fillStyle='#6b4420';X.fillRect(x-3,y-14,6,14);X.fillStyle=k%3?'#3f8a33':'#2f7d32';X.beginPath();X.arc(x,y-24,15,0,7);X.fill();X.fillStyle='rgba(255,255,255,.12)';X.beginPath();X.arc(x-5,y-29,6,0,7);X.fill()}
-function drawBld(b,t){const d=BD[b.t],s=d.s,x=b.x,y=b.y,ss=staffIn(b);const closed=d.slots&&!ss.length&&d.kind!=='welfare'&&d.kind!=='hall';
+function drawGadget(b,t){const d=BD[b.t],x=b.x,y=b.y,[cx,cy]=P(x+.5,y+.5,0);
+ X.fillStyle='rgba(30,70,15,.3)';X.beginPath();X.ellipse(cx,cy,16,8,0,0,7);X.fill();
+ if(b.t==='crystal'){X.fillStyle='#6b5a4a';X.fillRect(cx-3,cy-30,6,30);const g=.6+.4*Math.sin(t*3+b.id);const rg=X.createRadialGradient(cx,cy-38,1,cx,cy-38,14);rg.addColorStop(0,`rgba(220,200,255,${g})`);rg.addColorStop(1,'rgba(140,110,255,0)');X.fillStyle=rg;X.beginPath();X.arc(cx,cy-38,14,0,7);X.fill();X.fillStyle='#9d8cf0';X.strokeStyle='#3a2a6a';X.lineWidth=1.5;X.beginPath();X.arc(cx,cy-38,7,0,7);X.fill();X.stroke();
+  const a=Math.sin(t*.8+b.id)*.9;X.fillStyle='rgba(190,170,255,.18)';X.beginPath();X.moveTo(cx,cy-30);X.arc(cx,cy-30,60,a-.35,a+.35);X.closePath();X.fill()}
+ else if(b.t==='kennel'){box(x+.2,y+.2,x+.8,y+.8,0,16,'#e8d2b0');gable(x+.14,y+.14,x+.86,y+.86,16,10,'#8b5a2b');const[dx,dy]=P(x+.5,y+1,0);X.fillStyle='#8a5a30';X.beginPath();X.ellipse(dx+6,dy-5,7,5,0,0,7);X.fill();X.beginPath();X.arc(dx+12,dy-10,4.5,0,7);X.fill();X.fillStyle='#222';X.fillRect(dx+13,dy-11,1.5,1.5);X.fillStyle='#6a3a18';X.fillRect(dx+9,dy-15,3,4)}
+ else if(b.t==='naruko'){const[ax,ay]=P(x+.15,y+.5,0),[bx2,by2]=P(x+.85,y+.5,0);X.fillStyle='#6b4420';X.fillRect(ax-2,ay-22,4,22);X.fillRect(bx2-2,by2-22,4,22);X.strokeStyle='#d8c8a0';X.lineWidth=1.2;X.beginPath();X.moveTo(ax,ay-18);X.quadraticCurveTo(cx,cy-10,bx2,by2-18);X.stroke();for(let k=1;k<4;k++){const u=k/4,px=ax+(bx2-ax)*u,py=ay-18+(by2-ay)*u+Math.sin(u*Math.PI)*7+Math.sin(t*5+k)*.8;X.fillStyle='#c89a50';X.fillRect(px-2.5,py,5,7)}}
+ else if(b.t==='lamp'){X.fillStyle='#4a3020';X.fillRect(cx-2,cy-40,4,40);const rg=X.createRadialGradient(cx,cy-42,1,cx,cy-42,22);rg.addColorStop(0,'rgba(255,220,140,.7)');rg.addColorStop(1,'rgba(255,200,100,0)');X.fillStyle=rg;X.beginPath();X.arc(cx,cy-42,22,0,7);X.fill();X.fillStyle='#e8503a';X.strokeStyle='#5a2010';X.beginPath();X.ellipse(cx,cy-42,6,8,0,0,7);X.fill();X.stroke()}
+ if(sel===b.id){poly([P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],null,'#ffe066',3)}}
+function drawBld(b,t){const d=BD[b.t],s=d.s,x=b.x,y=b.y,ss=staffIn(b);if(d.kind==='gadget')return drawGadget(b,t);const closed=d.slots&&!ss.length&&d.kind!=='welfare'&&d.kind!=='hall';
  poly([P(x+.05,y+.05),P(x+s-.05,y+.05),P(x+s-.05,y+s-.05),P(x+.05,y+s-.05)],'rgba(30,70,15,.35)');
  if(b.t==='farm'){for(let i=0;i<4;i++){const yy=y+.2+i*(s-.4)/4;poly([P(x+.2,yy),P(x+s-.2,yy),P(x+s-.2,yy+.3),P(x+.2,yy+.3)],'#8a5a2b');for(let j=0;j<5;j++){const[a,c]=P(x+.35+j*(s-.6)/4,yy+.15,4);X.fillStyle=i%2?'#ff8c1a':'#5cbf3a';X.beginPath();X.arc(a,c,3.5,0,7);X.fill()}}}
  else if(b.t==='market'){box(x+.3,y+.3,x+s-.3,y+s-.3,0,14,'#b07a3c');const st=['#e74c3c','#fff'];for(let i=0;i<4;i++){const x0=x+.2+i*(s-.4)/4;poly([P(x0,y+.2,30),P(x0+(s-.4)/4,y+.2,30),P(x0+(s-.4)/4,y+s-.2,22),P(x0,y+s-.2,22)],st[i%2],'rgba(0,0,0,.2)')}for(let j=0;j<5;j++){const[a,c]=P(x+.5+j*.22,y+s-.35,16);X.fillStyle=['#e74c3c','#f1c40f','#27ae60'][j%3];X.beginPath();X.arc(a,c,3,0,7);X.fill()}}
@@ -163,15 +191,21 @@ function drawChibi(w,t){if(w.hide)return;const[x,y]=P(w.gx,w.gy,0);const bob=w.m
  if(w.kind==='cust'&&w.mad)bub='💢';
  if(bub){X.fillStyle='rgba(255,255,255,.92)';X.strokeStyle='#555';X.beginPath();X.roundRect(x-12,y-44,24,14,6);X.fill();X.stroke();X.fillStyle='#333';X.font='bold 10px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(bub,x,y-37)}}
 
-let sel=null,placing=null,T=0,last=performance.now();
+let sel=null,placing=null,T=0,last=performance.now(),showDef=false;
+function ring(cx,cy,r,fill,stroke){X.beginPath();for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,[px,py]=P(cx+Math.cos(a)*r,cy+Math.sin(a)*r);i?X.lineTo(px,py):X.moveTo(px,py)}X.closePath();X.fillStyle=fill;X.fill();X.strokeStyle=stroke;X.lineWidth=1.5;X.setLineDash([6,4]);X.stroke();X.setLineDash([])}
+function drawDefRings(pl){for(const b of S.blds){const k=BD[b.t];if(!k.r||!DEF_ITEMS.includes(b.t))continue;const[cx,cy]=bC(b);const on=defActive(b);ring(cx,cy,k.r,on?'rgba(80,160,255,.13)':'rgba(120,120,120,.10)',on?'rgba(140,200,255,.8)':'rgba(200,200,200,.6)')}
+ if(pl&&BD[pl.t].r){const z=BD[pl.t].s/2;ring(pl.x+z,pl.y+z,BD[pl.t].r,'rgba(120,255,140,.16)','rgba(160,255,170,.9)')}}
+function drawBlind(t){const a=.45+.25*Math.sin(t*4);for(const b of defInfo().blind){const s=BD[b.t].s;poly([P(b.x,b.y),P(b.x+s,b.y),P(b.x+s,b.y+s),P(b.x,b.y+s)],`rgba(255,40,40,${a*.35})`,`rgba(255,80,80,${a})`,2);const[lx,ly]=P(b.x+s/2,b.y+s/2,s>1?110:70);X.fillStyle='rgba(190,20,20,.92)';X.beginPath();X.roundRect(lx-20,ly-9,40,18,5);X.fill();X.fillStyle='#fff';X.font='bold 11px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText('死角',lx,ly)}
+ if(yabaGate()){const g=S.blds.find(b=>b.t==='gate'&&staffIn(b).some(isYaba));const[lx,ly]=P(g.x+.5,g.y+.5,92);X.fillStyle='rgba(255,255,255,.95)';X.strokeStyle='#a33';X.lineWidth=2;X.beginPath();X.roundRect(lx-56,ly-11,112,22,8);X.fill();X.stroke();X.fillStyle='#a33';X.font='bold 11px sans-serif';X.fillText('「見てなかったです」',lx,ly)}}
+function updDefBtn(){const e=$('bDef');if(e)e.classList.toggle('on',showDef)}
 function frame(){const t=performance.now(),dt=Math.min(.05,(t-last)/1000);last=t;T+=dt;
  syncWalkers();updWalkers(dt,T);updMist(dt);
  X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#3f7a2a';X.fillRect(0,0,W,H);
  X.setTransform(DPR*cam.z,0,0,DPR*cam.z,DPR*(W/2-cam.x*cam.z),DPR*(H/2-cam.y*cam.z));
- drawGround(T);
+ drawGround(T);if(showDef||(placing&&DEF_ITEMS.includes(placing.t)))drawDefRings(placing);
  const items=[...S.blds.map(b=>({k:b.x+b.y+BD[b.t].s*2-.5,f:()=>drawBld(b,T)})),...walkers.map(w=>({k:w.gx+w.gy,f:()=>drawChibi(w,T)}))];
  if(placing){const d=BD[placing.t];items.push({k:999,f:()=>{X.globalAlpha=.6;drawBld({id:-1,t:placing.t,x:placing.x,y:placing.y},T);X.globalAlpha=1;poly([P(placing.x,placing.y),P(placing.x+d.s,placing.y),P(placing.x+d.s,placing.y+d.s),P(placing.x,placing.y+d.s)],canPlace(placing.t,placing.x,placing.y)?'rgba(80,255,80,.25)':'rgba(255,60,60,.35)','#fff',2)}})}
- items.sort((a,b)=>a.k-b.k);for(const it of items)it.f();drawMist();
+ items.sort((a,b)=>a.k-b.k);for(const it of items)it.f();drawMist();if(showDef)drawBlind(T);
  requestAnimationFrame(frame)}
 
 // --- 操作（ドラッグ・ピンチ・タップ）
@@ -199,7 +233,7 @@ function rankChip(r){return`<span class="rk" style="background:${RCOL[r]||'#999'
 function renderPanel(b){const d=BD[b.t],ss=staffIn(b),pn=$('bpanel');
  let h=`<div class="bp-h"><b>${d.icon} ${d.n}</b><button class="x2" id="bpX">✕</button></div><div class="bp-d">${d.desc}</div>`;
  if(d.cap){const rev=bRevenue(b),sal=ss.reduce((a,s)=>a+salaryOf(s),0);h+=`<div class="bp-m">月の見込み：売上 ${fmt(rev)}G − 給料 ${fmt(sal)}G − 維持費 ${fmt(d.up)}G ＝ <b class="${rev-sal-d.up<0?'neg':'pos'}">${fmt(rev-sal-d.up)}G</b>${yabaNear(b)?`<br><span class="neg">となりから黒いモヤが来ています（やる気↓）</span>`:''}</div>`}
- if(d.kind==='guard')h+=`<div class="bp-m">村の守り：${Math.round(defense()*100)}%</div>`;
+ if(d.kind==='guard'||d.kind==='gadget'){const I=defInfo();h+=`<div class="bp-m">村の守り：<b>${Math.round(I.d*100)}%</b>（守りの届く範囲 ${Math.round(I.frac*100)}%）${I.yg?'<br><span class="neg">門番がヤバ社員：ほかの守りもゆるんでいます</span>':''}${I.blind.length?`<br><span class="neg">死角：${I.blind.map(x=>BD[x.t].n).join('・')}</span>`:''}</div>`;if(!showDef){showDef=true;updDefBtn()}}
  if(d.slots){h+=`<div class="slots">`;for(let i=0;i<d.slots;i++){const st=ss[i];if(st){const p=P_(st.pid),r=shownRank(st);const ttl=titleOf(st);
    h+=`<div class="slot">${rankChip(r)}<div class="sn"><b>${esc(p.name)}</b> Lv${lvOf(st)}${ttl?` <span class="ttl">${ttl}</span>`:''}<br><small>満足度 ${Math.round(st.mood)}　${st.rev?'':'（ランクは面接の印象）'}</small></div><button class="btn s" data-talk="${p.id}">面談</button><button class="btn s r" data-off="${p.id}">外す</button></div>`}
   else h+=`<div class="slot empty"><span>空き</span><button class="btn s y" data-put="${b.id}">人を置く</button></div>`}h+=`</div>`}
@@ -271,13 +305,14 @@ function showReport(r,n){if(!r)return;const rows=r.rows.map(x=>`<tr${x.closed?' 
 function openHeist(){if(!heistOpen()){toast('物語を進めると解放されます','bad');return}
  if(typeof Stealth==='undefined'||!Stealth.maps){toast('潜入はまだ準備中です','bad');return}
  const maps=Stealth.maps;const team=S.staff.slice().sort((a,b)=>{const j=s=>['scout','lock','hunter','decoy'].some(k=>P_(s.pid).jobs.includes(k))?0:1;return j(a)-j(b)});
- openModal('潜入：となりの村へ',`<div class="note">連れていく人を4人まで選んで、行き先を選びます。ヤバ社員を連れていくと、勝手に音を立てることも。</div><div class="plist" id="tm">${team.map(st=>{const p=P_(st.pid);const jb=['scout','lock','hunter','decoy'].find(k=>p.jobs.includes(k));return`<label class="pcard"><input type="checkbox" data-s="${p.id}">${rankChip(shownRank(st))}<div><b>${esc(p.name)}</b><br><small>${jb?jobName(jb):'得意：'+p.jobs.map(jobName).join('・')}</small></div></label>`}).join('')}</div><div class="qb">${maps.map((m,i)=>`<button class="btn y" data-m="${i}">${esc(m.name||('村'+(i+1)))}${m.diff?`（${esc(m.diff)}）`:''}</button>`).join('')}</div>`);
+ openModal('潜入：となりの村へ',`<div class="note">連れていく人を4人まで選んで、行き先を選びます。ヤバ社員を連れていくと、勝手に音を立てることも。</div><div class="plist" id="tm">${team.map(st=>{const p=P_(st.pid);const jb=['scout','lock','hunter','decoy'].find(k=>p.jobs.includes(k));return`<label class="pcard"><input type="checkbox" data-s="${p.id}">${rankChip(shownRank(st))}<div><b>${esc(p.name)}</b><br><small>${jb?jobName(jb):'得意：'+p.jobs.map(jobName).join('・')}</small></div></label>`}).join('')}</div><div class="qb">${maps.map((m,i)=>`<button class="btn y" data-m="${i}">${esc(m.name||('村'+(i+1)))}${m.diff?`（${esc(m.diff)}）`:''}<br><small>${'★'.repeat((S.sbest||{})[m.id]||0)}${'☆'.repeat(3-((S.sbest||{})[m.id]||0))}</small></button>`).join('')}</div>`);
  $('mB').querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{const ids=[...$('mB').querySelectorAll('[data-s]:checked')].map(x=>x.dataset.s).slice(0,4);if(!ids.length){toast('1人以上選んでください','bad');return}
   const tm=ids.map(id=>{const p=P_(id);const jb=['scout','lock','hunter','decoy'].find(k=>p.jobs.includes(k))||['scout','lock','hunter','decoy'][ids.indexOf(id)%4];const st=S.staff.find(x=>x.pid===id);return{id,name:p.name,job:jb,yaba:p.tier==='yaba',rev:!!(st&&st.rev)}});
   const m=maps[+e.dataset.m];closeModal();Stealth.open({mapId:m.id||+e.dataset.m,team:tm,gate:{yaba:Math.random()<.3}},res=>{heistResult(res,tm)})})}
-function heistResult(res,tm){if(!res)return;if(res.ok)S.heists++;S.gold+=res.gold||0;const got=[];for(const nm of res.recruits||[]){const used=new Set([...S.used,...S.staff.map(x=>x.pid)]);const p=people().find(q=>q.name===nm&&!used.has(q.id))||pickPeople(1,q=>q.tier!=='great')[0];if(p){addStaff(p,null);got.push(p.name)}}
+const hStars=r=>r&&r.ok?1+((r.caught||[]).length?0:1)+(r.maxAlert<=1?1:0):0;
+function heistResult(res,tm){if(!res)return;if(res.ok)S.heists++;const stars=hStars(res);if(res.mapId){S.sbest=S.sbest||{};S.sbest[res.mapId]=Math.max(S.sbest[res.mapId]||0,stars)}S.gold+=res.gold||0;const got=[];for(const nm of res.recruits||[]){const used=new Set([...S.used,...S.staff.map(x=>x.pid)]);const p=people().find(q=>q.name===nm&&!used.has(q.id))||pickPeople(1,q=>q.tier!=='great')[0];if(p){addStaff(p,null);got.push(p.name)}}
  for(const id of res.caught||[]){const st=S.staff.find(s=>s.pid===id);if(st){st.mood=clamp(st.mood-20,0,100);st.b=null}}save();
- openModal(res.ok?'潜入成功！':'潜入失敗……',`<p>持ち帰ったお金：<b>${fmt(res.gold||0)}G</b></p>${got.length?`<p>連れて帰った人：${got.map(esc).join('、')}（面談するまで本当の評価はわかりません）</p>`:''}${(res.caught||[]).length?`<p class="neg">つかまった人は配置が外れ、しばらく元気がありません。</p>`:''}`,()=>checkStory())}
+ openModal(res.ok?'潜入成功！'+'★'.repeat(stars)+'☆'.repeat(3-stars):'潜入失敗……',`<p class="note">★1 成功／★2 誰も捕まらない／★3 警戒「注意」までで成功${res.hiyari?`　ヒヤリ ${res.hiyari}回`:''}</p><p>持ち帰ったお金：<b>${fmt(res.gold||0)}G</b></p>${got.length?`<p>連れて帰った人：${got.map(esc).join('、')}（面談するまで本当の評価はわかりません）</p>`:''}${(res.caught||[]).length?`<p class="neg">つかまった人は配置が外れ、しばらく元気がありません。</p>`:''}`,()=>checkStory())}
 
 // --- 物語
 function checkStory(){if(typeof storyNext!=='function'||typeof playStory!=='function')return;if(document.getElementById('vn'))return;const id=storyNext();if(id)setTimeout(()=>{if(!document.getElementById('vn')&&$('mod').style.display!=='flex')playStory(id,()=>{S.story.seen[id]=1;save();hud();checkStory()})},500)}
@@ -286,6 +321,7 @@ function checkStory(){if(typeof storyNext!=='function'||typeof playStory!=='func
 $('bBuild').onclick=()=>{sfx('tap');openBuild()};$('bStaff').onclick=()=>{sfx('tap');openStaff()};$('bApps').onclick=()=>{sfx('tap');openApps()};
 $('bRep').onclick=()=>{sfx('tap');S.reports[0]?showReport(S.reports[0],1):toast('まだ報告はありません。1か月たつと届きます')};
 $('bStory').onclick=()=>{sfx('tap');if(typeof openStoryList==='function')openStoryList();else toast('物語は準備中です')};$('bHeist').onclick=()=>{sfx('tap');openHeist()};
+$('bDef').onclick=()=>{sfx('tap');showDef=!showDef;updDefBtn();if(showDef){const I=defInfo();toast(`村の守り ${Math.round(I.d*100)}%`+(I.yg?'　門番がヤバ社員です…':I.blind.length?`　死角が${I.blind.length}か所`:'　死角なし'),I.yg||I.blind.length?'bad':'ok')}};
 $('bFast').onclick=()=>{sfx('coin');const r=monthTick();S.last=now();hud();showReport(r,1)};
 $('bMenu').onclick=()=>{openModal('設定',`<div class="qb"><button class="btn" id="sSnd">${S.sound?'音：オン':'音：オフ'}</button><button class="btn r" id="sReset">最初からやり直す</button></div><p class="note">これは新しい版（v2）の試作です。友だちに配っている今の版はそのまま残っています。</p>`);$('sSnd').onclick=()=>{S.sound=!S.sound;save();closeModal()};$('sReset').onclick=()=>confirmBox('セーブを消して最初からやり直しますか？',resetAll,'消す')};
 
