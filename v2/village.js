@@ -320,7 +320,12 @@ function checkStory(){if(typeof storyNext!=='function'||typeof playStory!=='func
 // --- ボタン
 $('bBuild').onclick=()=>{sfx('tap');openBuild()};$('bStaff').onclick=()=>{sfx('tap');openStaff()};$('bApps').onclick=()=>{sfx('tap');openApps()};
 $('bRep').onclick=()=>{sfx('tap');S.reports[0]?showReport(S.reports[0],1):toast('まだ報告はありません。1か月たつと届きます')};
-$('bStory').onclick=()=>{sfx('tap');if(typeof openStoryList==='function')openStoryList();else toast('物語は準備中です')};$('bHeist').onclick=()=>{sfx('tap');openHeist()};
+$('bStory').onclick=()=>{sfx('tap');if(typeof openStoryList==='function')openStoryList();else toast('物語は準備中です')};$('bHeist').onclick=()=>{sfx('tap');openBattle()};
+// --- 戦う（12/16〜 新しい主役）
+function openBattle(){if(typeof Battle==='undefined'){toast('戦闘は準備中です','bad');return}const bt=S.btl||(S.btl={});const st=k=>'★'.repeat(bt[k]||0)+'☆'.repeat(3-(bt[k]||0));
+ openModal('⚔️ 戦う（試作）',`<div class="note">4人パーティのコマンドバトル。カードをタップでスキル、「攻撃」でターンを進める。必殺技ゲージが満タンの人は自動で必殺技、同じターンに重なると「つなぎ技」。</div><div class="qb"><button class="btn y" data-b="nushi">ねむり森のヌシ<br><small>${st('nushi')}</small></button><button class="btn r" data-b="golem">怪盗の予告状：鉄門のゴウラ<br><small>${st('golem')}　敵は最初から最強警戒</small></button></div>${heistOpen()?'<div class="qb"><button class="btn" id="oldHeist">潜入（前の試作・保留中）</button></div>':''}`);
+ $('mB').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const k=e.dataset.b;closeModal();Battle.open({stage:k,kaito:k==='golem',mute:!S.sound},r=>{if(!r)return;if(r.win){S.gold+=r.gold;const s=r.stars||1;bt[k]=Math.max(bt[k]||0,s);save();hud();toast(`勝利！ ${fmt(r.gold)}G を手に入れた`,'ok')}})});
+ const oh=$('oldHeist');if(oh)oh.onclick=()=>{closeModal();openHeist()}}
 $('bDef').onclick=()=>{sfx('tap');showDef=!showDef;updDefBtn();if(showDef){const I=defInfo();toast(`村の守り ${Math.round(I.d*100)}%`+(I.yg?'　門番がヤバ社員です…':I.blind.length?`　死角が${I.blind.length}か所`:'　死角なし'),I.yg||I.blind.length?'bad':'ok')}};
 $('bFast').onclick=()=>{sfx('coin');const r=monthTick();S.last=now();hud();showReport(r,1)};
 $('bMenu').onclick=()=>{openModal('設定',`<div class="qb"><button class="btn" id="sSnd">${S.sound?'音：オン':'音：オフ'}</button><button class="btn r" id="sReset">最初からやり直す</button></div><p class="note">これは新しい版（v2）の試作です。友だちに配っている今の版はそのまま残っています。</p>`);$('sSnd').onclick=()=>{S.sound=!S.sound;save();closeModal()};$('sReset').onclick=()=>confirmBox('セーブを消して最初からやり直しますか？',resetAll,'消す')};
