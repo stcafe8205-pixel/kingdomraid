@@ -67,6 +67,7 @@ canvas{position:fixed;inset:0;display:block}
 #rot{display:none;position:fixed;inset:0;z-index:99;background:#2a1a0e;color:#fff;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:20px}
 @media (orientation:portrait){#rot{display:flex}}
 #bDef.on{outline:3px solid #8cc8ff;outline-offset:1px}
+.btn[data-lock]{filter:grayscale(.85);opacity:.75}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="hud"><span class="hb t" id="rankV">村</span><span class="hb" id="hGold">0G</span><span class="hb" id="hMonth">1年目 1月</span><span class="hb" id="hRep">★3.0</span><span class="hb" id="hStaff">0人</span><span class="hb" id="hNext">締めまで</span><span class="sp"></span><button class="hb" id="bFast" title="テスト用">⏩ テスト：1か月進める</button><button class="hb" id="bMenu">⚙</button></div>

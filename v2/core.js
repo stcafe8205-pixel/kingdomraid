@@ -11,7 +11,7 @@ const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 
 // --- 状態
 function newState(){return{v:2,gold:5000000,gems:300,month:0,last:now(),hourSec:3600,rep:3,repHist:[],blds:[],staff:[],apps:[],used:[],nid:1,
-  story:{seen:{}},heists:0,reviews:[],reports:[],debtM:0,sound:true,music:true,hello:0,tut:0,sbest:{},raids:0,btl:{}}}
+  story:{seen:{}},heists:0,reviews:[],reports:[],debtM:0,sound:true,music:true,hello:0,tut:0,sbest:{},raids:0,btl:{},mat:0,plv:1}}
 function migrate(s){const d=newState();for(const k in d)if(s[k]===undefined)s[k]=d[k];return s}
 function load(){try{const r=localStorage.getItem(KEY2);if(r){const s=JSON.parse(r);if(s&&s.v===2)return migrate(s)}}catch(e){}return newState()}
 let S=load();window.S=S;

@@ -19,13 +19,14 @@ const BD={
  vault:  {n:'金庫（守り）',s:2,col:'#7d6608',wall:'#d8d2c0',icon:'🔒',cost:180*MAN,up:30*MAN,slots:1,job:'ledger',kind:'guard',def:.25,r:1.5,desc:'お金を盗まれにくくする。帳簿係を置く。'},
  gate:   {n:'門番小屋（守り）',s:1,col:'#6e2c00',wall:'#e9d8c0',icon:'🛡️',cost:90*MAN,up:20*MAN,slots:1,job:'gate',kind:'guard',def:.3,r:4,desc:'門番を置く。門番がヤバいと、ほかの守りも意味がない。'},
  tower:  {n:'見張り台（守り）',s:1,col:'#784212',wall:'#e0c9a6',icon:'🔭',cost:110*MAN,up:20*MAN,slots:1,job:'watch',kind:'guard',def:.2,r:6,desc:'見張りを置く。遠くまで見える。'},
+ training:{n:'訓練場',s:2,col:'#b03a2a',wall:'#f0dcc0',icon:'🎯',cost:120*MAN,up:10*MAN,slots:0,kind:'train',desc:'戦いの仲間を鍛える。お金と素材でパーティのレベルが上がる。'},
  crystal:{n:'見張りの水晶',s:1,col:'#6a5acd',wall:'#d8d0f0',icon:'🔮',cost:70*MAN,up:10*MAN,slots:0,kind:'gadget',def:.12,r:4.5,desc:'映った者を知らせる。人はいらないが、門番がヤバいと誰も見に行かない。'},
  kennel: {n:'番犬小屋',s:1,col:'#8b5a2b',wall:'#e8d2b0',icon:'🐕',cost:60*MAN,up:12*MAN,slots:0,kind:'gadget',def:.1,r:3.5,desc:'においで気づく。走って逃げる夜盗に強い。'},
  naruko: {n:'鳴子',s:1,col:'#a08050',wall:'#efe0c0',icon:'🎐',cost:20*MAN,up:2*MAN,slots:0,kind:'gadget',def:.05,r:2.5,desc:'ひもにかかると鳴る。安いが範囲はせまい。'},
  lamp:   {n:'街灯',s:1,col:'#c08a30',wall:'#f5e6c0',icon:'🏮',cost:15*MAN,up:3*MAN,slots:0,kind:'gadget',def:.04,r:3,desc:'夜の暗がりを減らす。ほかの守りが見つけやすくなる。'}
 };
 const DEF_ITEMS=['gate','tower','vault','crystal','kennel','naruko','lamp'];
-const BUILD_ORDER=['bakery','market','farm','tavern','smith','apoth','inn','canteen','rest','dorm','school','gate','tower','vault','crystal','kennel','naruko','lamp'];
+const BUILD_ORDER=['training','bakery','market','farm','tavern','smith','apoth','inn','canteen','rest','dorm','school','gate','tower','vault','crystal','kennel','naruko','lamp'];
 const RANKS=['N-','N','R','SR','SSR'];
 const RCOL={'N-':'#8a8a8a',N:'#9aa4ad',R:'#3a9ad9',SR:'#b05ad8',SSR:'#e0a91a'};
 const SAL={'N-':20,N:20,R:23,SR:27,SSR:32};
@@ -237,12 +238,16 @@ function renderPanel(b){const d=BD[b.t],ss=staffIn(b),pn=$('bpanel');
  if(d.slots){h+=`<div class="slots">`;for(let i=0;i<d.slots;i++){const st=ss[i];if(st){const p=P_(st.pid),r=shownRank(st);const ttl=titleOf(st);
    h+=`<div class="slot">${rankChip(r)}<div class="sn"><b>${esc(p.name)}</b> Lv${lvOf(st)}${ttl?` <span class="ttl">${ttl}</span>`:''}<br><small>満足度 ${Math.round(st.mood)}　${st.rev?'':'（ランクは面接の印象）'}</small></div><button class="btn s" data-talk="${p.id}">面談</button><button class="btn s r" data-off="${p.id}">外す</button></div>`}
   else h+=`<div class="slot empty"><span>空き</span><button class="btn s y" data-put="${b.id}">人を置く</button></div>`}h+=`</div>`}
+ if(b.t==='training'){const c=trainCost();const bo=partyBonus();h+=`<div class="bp-m">パーティ Lv <b>${S.plv}</b>（攻撃・HP +${Math.round((S.plv-1)*8)}%）<br>村の建物から：攻撃 +${Math.round(bo.atk*100)}%（鍛冶屋）・HP +${Math.round(bo.hp*100)}%（宿屋）<br>素材 ${S.mat||0}こ</div><button class="btn y wide" id="bpTrain">鍛える（${fmt(c.g)}G・素材${c.m}こ）</button>`}
  if(b.t==='tavern')h+=`<button class="btn y wide" id="bpApps">応募者と面接する（${S.apps.length}人）</button>`;
  pn.innerHTML=h;$('bpX').onclick=()=>selectB(null);
  pn.querySelectorAll('[data-put]').forEach(e=>e.onclick=()=>openPut(b));
  pn.querySelectorAll('[data-off]').forEach(e=>e.onclick=()=>{const st=S.staff.find(s=>s.pid===e.dataset.off);st.b=null;save();sfx('tap');renderPanel(b)});
  pn.querySelectorAll('[data-talk]').forEach(e=>e.onclick=()=>talk(S.staff.find(s=>s.pid===e.dataset.talk)));
- const ap=$('bpApps');if(ap)ap.onclick=openApps}
+ const ap=$('bpApps');if(ap)ap.onclick=openApps;
+ const tr=$('bpTrain');if(tr)tr.onclick=()=>{const c=trainCost();if(S.gold<c.g||(S.mat||0)<c.m){toast(S.gold<c.g?'お金が足りません':'素材が足りません。戦って集めよう','bad');return}S.gold-=c.g;S.mat-=c.m;S.plv++;save();sfx('ok');hud();toast(`パーティ Lv ${S.plv} になった！`,'ok');renderPanel(b)}}
+function trainCost(){return{g:(20+15*(S.plv-1))*MAN,m:3+2*(S.plv-1)}}
+function partyBonus(){const n=t=>Math.min(2,S.blds.filter(b=>b.t===t).length);return{atk:.05*n('smith'),hp:.05*n('inn')}}
 function openPut(b){const d=BD[b.t];const free=S.staff.filter(s=>!s.b);const list=free.length?free:S.staff.filter(s=>s.b!==b.id);
  openModal(`${d.n}に置く人`,`<div class="note">${d.job?`この職場に向いている人には「向いてる」が付きます。`:''}</div><div class="plist">${list.map(st=>{const p=P_(st.pid),fit=d.job&&p.jobs.includes(d.job);const cur=bOf(st);return`<button class="pcard" data-p="${p.id}">${rankChip(shownRank(st))}<div><b>${esc(p.name)}</b>（${p.age}）${fit?'<span class="fit">向いてる</span>':''}<br><small>${esc(typeName(p.type))}　得意：${p.jobs.map(jobName).join('・')}${cur?`<br>いま：${BD[cur.t].n}`:''}</small></div></button>`}).join('')||'<div class="note">社員がいません。酒場で面接しましょう。</div>'}</div>`);
  $('mB').querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{const st=S.staff.find(s=>s.pid===e.dataset.p);if(staffIn(b).length>=d.slots){toast('空きがありません','bad');return}st.b=b.id;save();sfx('ok');closeModal();renderPanel(b);toast(`${P_(st.pid).name} を ${d.n} に置きました`,'ok');checkStory()})}
@@ -322,9 +327,10 @@ $('bBuild').onclick=()=>{sfx('tap');openBuild()};$('bStaff').onclick=()=>{sfx('t
 $('bRep').onclick=()=>{sfx('tap');S.reports[0]?showReport(S.reports[0],1):toast('まだ報告はありません。1か月たつと届きます')};
 $('bStory').onclick=()=>{sfx('tap');if(typeof openStoryList==='function')openStoryList();else toast('物語は準備中です')};$('bHeist').onclick=()=>{sfx('tap');openBattle()};
 // --- 戦う（12/16〜 新しい主役）
-function openBattle(){if(typeof Battle==='undefined'){toast('戦闘は準備中です','bad');return}const bt=S.btl||(S.btl={});const st=k=>'★'.repeat(bt[k]||0)+'☆'.repeat(3-(bt[k]||0));
- openModal('⚔️ 戦う（試作）',`<div class="note">4人パーティのコマンドバトル。カードをタップでスキル、「攻撃」でターンを進める。必殺技ゲージが満タンの人は自動で必殺技、同じターンに重なると「つなぎ技」。</div><div class="qb"><button class="btn y" data-b="nushi">ねむり森のヌシ<br><small>${st('nushi')}</small></button><button class="btn r" data-b="golem">怪盗の予告状：鉄門のゴウラ<br><small>${st('golem')}　敵は最初から最強警戒</small></button></div>${heistOpen()?'<div class="qb"><button class="btn" id="oldHeist">潜入（前の試作・保留中）</button></div>':''}`);
- $('mB').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{const k=e.dataset.b;closeModal();Battle.open({stage:k,kaito:k==='golem',mute:!S.sound},r=>{if(!r)return;if(r.win){S.gold+=r.gold;const s=r.stars||1;bt[k]=Math.max(bt[k]||0,s);save();hud();toast(`勝利！ ${fmt(r.gold)}G を手に入れた`,'ok')}})});
+function openBattle(){if(typeof Battle==='undefined'){toast('戦闘は準備中です','bad');return}const bt=S.btl||(S.btl={});const st=k=>'★'.repeat(bt[k]||0)+'☆'.repeat(3-(bt[k]||0));const bo=partyBonus();
+ const L=[['slime','y',1],['nushi','y',1],['golem','r',2],['dragon','r',4]];
+ openModal('⚔️ 戦う（試作）',`<div class="note">パーティ Lv ${S.plv}（攻撃・HP +${Math.round((S.plv-1)*8)}%${bo.atk?`、鍛冶屋 攻撃+${Math.round(bo.atk*100)}%`:''}${bo.hp?`、宿屋 HP+${Math.round(bo.hp*100)}%`:''}）　素材 ${S.mat||0}こ<br>勝つとお金と素材。素材は村の「訓練場」でパーティを鍛えるのに使う。</div><div class="qb">${L.map(([k,c,need])=>{const d=Battle.STAGES[k];if(!d)return'';const lock=S.plv<need;return`<button class="btn ${lock?'':c}" data-b="${k}" ${lock?'data-lock="'+need+'"':''}>${d.name}（${d.diff}）<br><small>${lock?`🔒 パーティ Lv${need}から`:st(k)+'　素材'+d.mat}</small></button>`}).join('')}</div>${heistOpen()?'<div class="qb"><button class="btn" id="oldHeist">潜入（前の試作・保留中）</button></div>':''}`);
+ $('mB').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{if(e.dataset.lock){toast(`パーティ Lv${e.dataset.lock}から。訓練場で鍛えよう`,'bad');return}const k=e.dataset.b;closeModal();Battle.open({stage:k,kaito:k==='golem',mute:!S.sound,lv:S.plv,bonus:partyBonus()},r=>{if(!r)return;if(r.win){S.gold+=r.gold;S.mat=(S.mat||0)+(r.mat||0);bt[k]=Math.max(bt[k]||0,r.stars||1);save();hud();toast(`勝利！ ${fmt(r.gold)}G と 素材${r.mat}こ を手に入れた`,'ok');if(!S.blds.some(b=>b.t==='training'))setTimeout(()=>toast('素材は「訓練場」を建てると使えます','ok'),1500)}})});
  const oh=$('oldHeist');if(oh)oh.onclick=()=>{closeModal();openHeist()}}
 $('bDef').onclick=()=>{sfx('tap');showDef=!showDef;updDefBtn();if(showDef){const I=defInfo();toast(`村の守り ${Math.round(I.d*100)}%`+(I.yg?'　門番がヤバ社員です…':I.blind.length?`　死角が${I.blind.length}か所`:'　死角なし'),I.yg||I.blind.length?'bad':'ok')}};
 $('bFast').onclick=()=>{sfx('coin');const r=monthTick();S.last=now();hud();showReport(r,1)};
