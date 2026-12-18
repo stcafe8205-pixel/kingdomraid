@@ -83,6 +83,7 @@ function refreshApps(first){S.apps=S.apps.filter(a=>S.month-a.m<3);const need=4-
 const REV_GOOD=['店員さんが感じよかった','焼きたてがおいしい！また来ます','名前を覚えてくれていてうれしい','困っていたら声をかけてくれた','品ぞろえがいい','笑顔で送り出してくれた'];
 const REV_BAD=['店員がずっと私語してた','呼んでも来ない','レジで待たされた上に舌打ちされた','聞いたら「わからないです」だけ','開店時間なのに開いてなかった','店員が裏で座ってた'];
 function monthTick(silent){const rep={m:S.month+1,rows:[],ev:[],rev:[],quit:[],lvup:[],total:0};
+ if(S.raidPend&&S.month>=S.raidPend.m){const l=Math.max(0,S.gold)*.08;S.gold-=l;S.raidPend=null;rep.ev.push(`🐺 迎え撃たなかったので、狼の群れに村を荒らされた（${fmt(l)}G）`)}
  for(const b of S.blds){const d=BD[b.t];const ss=staffIn(b);if(!d.slots&&!d.up)continue;const sales=bRevenue(b),sal=ss.reduce((a,st)=>a+salaryOf(st),0),up=d.up||0,pr=sales-sal-up;rep.total+=pr;
   if(d.kind!=='hall')rep.rows.push({b:b.id,n:d.n,sales,sal,up,pr,closed:!!d.slots&&!ss.length&&d.kind!=='welfare'});
   for(const st of ss){if(isYaba(st)&&Math.random()<.55){const p=P_(st.pid);if(p.incidents&&p.incidents.length)rep.ev.push(`${d.n}：${p.name}「${pick(p.incidents)}」`)}}
@@ -102,6 +103,7 @@ function monthTick(silent){const rep={m:S.month+1,rows:[],ev:[],rev:[],quit:[],l
  if((S.heists>0||S.month>=8)&&Math.random()<.18)nightRaid(rep);
  for(const r of rep.rev)S.repHist.push(r.star);S.repHist=S.repHist.slice(-14);if(S.repHist.length)S.rep=Math.round(S.repHist.reduce((a,b)=>a+b,0)/S.repHist.length*10)/10;
  if(S.month%2===0)refreshApps();
+ if(!S.raidPend&&(S.plv>=2||Object.keys(S.btl||{}).length)&&Math.random()<.35){S.raidPend={m:S.month};rep.ev.push('⚠ 荒くれ狼の群れが村に近づいている！「戦う」から迎え撃とう（次の締めまで）')}
  S.reports.unshift(rep);S.reports=S.reports.slice(0,6);save();return rep}
 const GATE_EXCUSE=['見てなかったです','私の担当の時間じゃないです','え、あれ泥棒だったんですか？','ちょっと休憩してただけです','聞いてないです'];
 function nightRaid(rep){S.raids=(S.raids||0)+1;const I=defInfo();const act=S.blds.filter(defActive).filter(b=>b.t!=='vault');
@@ -225,7 +227,7 @@ function canPlace(t,x,y){const s=BD[t].s;if(x<0||y<0||x+s>N||y+s>N)return false;
 
 /* ===== UI ===== */
 function hud(){S.shops=S.blds.filter(b=>BD[b.t].cap&&staffIn(b).length).length;$('hGold').textContent=fmt(S.gold)+'G';$('hGold').classList.toggle('neg',S.gold<0);const y=Math.floor(S.month/12)+1,m=S.month%12+1;$('hMonth').textContent=`${y}年目 ${m}月`;$('hRep').textContent='★'+S.rep.toFixed(1);$('hStaff').textContent=S.staff.length+'人';
- const left=Math.max(0,S.last+S.hourSec-now());$('hNext').textContent=`締めまで ${Math.floor(left/60)}分`;$('bHeist').classList.toggle('lock',!heistOpen());$('bApps').querySelector('.badge').textContent=S.apps.length||'';$('rankV').textContent=villageRank()}
+ const left=Math.max(0,S.last+S.hourSec-now());$('hNext').textContent=`締めまで ${Math.floor(left/60)}分`;$('bHeist').classList.toggle('lock',!heistOpen());$('bApps').querySelector('.badge').textContent=S.apps.length||'';$('rankV').textContent=villageRank();const rb=$('bHeist').querySelector('.badge');if(rb)rb.textContent=S.raidPend?'!':''}
 function villageRank(){const shops=S.blds.filter(b=>BD[b.t].cap).length;const sc=shops*2+S.rep*2+S.staff.length*.5;return sc>=40?'都':sc>=26?'城下町':sc>=16?'町':'村'}
 function heistOpen(){if(typeof storyOpens==='function')return storyOpens().some(o=>/潜入/.test(o))||S.heists>0;return S.month>=3}
 setInterval(()=>{hud();const r=catchUp();if(r&&r.length)showReport(r[r.length-1],r.length)},1000);
@@ -246,6 +248,7 @@ function renderPanel(b){const d=BD[b.t],ss=staffIn(b),pn=$('bpanel');
  pn.querySelectorAll('[data-talk]').forEach(e=>e.onclick=()=>talk(S.staff.find(s=>s.pid===e.dataset.talk)));
  const ap=$('bpApps');if(ap)ap.onclick=openApps;
  const tr=$('bpTrain');if(tr)tr.onclick=()=>{const c=trainCost();if(S.gold<c.g||(S.mat||0)<c.m){toast(S.gold<c.g?'お金が足りません':'素材が足りません。戦って集めよう','bad');return}S.gold-=c.g;S.mat-=c.m;S.plv++;save();sfx('ok');hud();toast(`パーティ Lv ${S.plv} になった！`,'ok');renderPanel(b)}}
+function raidDefs(){const n=t=>S.blds.filter(b=>b.t===t&&defActive(b)).length;return{tower:Math.min(2,n('tower')),gate:Math.min(2,n('gate')),crystal:n('crystal')>0?1:0,kennel:n('kennel')>0?1:0}}
 function trainCost(){return{g:(20+15*(S.plv-1))*MAN,m:3+2*(S.plv-1)}}
 function partyBonus(){const n=t=>Math.min(2,S.blds.filter(b=>b.t===t).length);return{atk:.05*n('smith'),hp:.05*n('inn')}}
 function openPut(b){const d=BD[b.t];const free=S.staff.filter(s=>!s.b);const list=free.length?free:S.staff.filter(s=>s.b!==b.id);
@@ -328,9 +331,9 @@ $('bRep').onclick=()=>{sfx('tap');S.reports[0]?showReport(S.reports[0],1):toast(
 $('bStory').onclick=()=>{sfx('tap');if(typeof openStoryList==='function')openStoryList();else toast('物語は準備中です')};$('bHeist').onclick=()=>{sfx('tap');openBattle()};
 // --- 戦う（12/16〜 新しい主役）
 function openBattle(){if(typeof Battle==='undefined'){toast('戦闘は準備中です','bad');return}const bt=S.btl||(S.btl={});const st=k=>'★'.repeat(bt[k]||0)+'☆'.repeat(3-(bt[k]||0));const bo=partyBonus();
- const L=[['slime','y',1],['nushi','y',1],['golem','r',2],['dragon','r',4]];
+ const L=[...(S.raidPend?[['raid','r',1]]:[]),['slime','y',1],['nushi','y',1],['golem','r',2],['dragon','r',4]];
  openModal('⚔️ 戦う（試作）',`<div class="note">パーティ Lv ${S.plv}（攻撃・HP +${Math.round((S.plv-1)*8)}%${bo.atk?`、鍛冶屋 攻撃+${Math.round(bo.atk*100)}%`:''}${bo.hp?`、宿屋 HP+${Math.round(bo.hp*100)}%`:''}）　素材 ${S.mat||0}こ<br>勝つとお金と素材。素材は村の「訓練場」でパーティを鍛えるのに使う。</div><div class="qb">${L.map(([k,c,need])=>{const d=Battle.STAGES[k];if(!d)return'';const lock=S.plv<need;return`<button class="btn ${lock?'':c}" data-b="${k}" ${lock?'data-lock="'+need+'"':''}>${d.name}（${d.diff}）<br><small>${lock?`🔒 パーティ Lv${need}から`:st(k)+'　素材'+d.mat}</small></button>`}).join('')}</div>${heistOpen()?'<div class="qb"><button class="btn" id="oldHeist">潜入（前の試作・保留中）</button></div>':''}`);
- $('mB').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{if(e.dataset.lock){toast(`パーティ Lv${e.dataset.lock}から。訓練場で鍛えよう`,'bad');return}const k=e.dataset.b;closeModal();Battle.open({stage:k,kaito:k==='golem',mute:!S.sound,lv:S.plv,bonus:partyBonus()},r=>{if(!r)return;if(r.win){S.gold+=r.gold;S.mat=(S.mat||0)+(r.mat||0);bt[k]=Math.max(bt[k]||0,r.stars||1);save();hud();toast(`勝利！ ${fmt(r.gold)}G と 素材${r.mat}こ を手に入れた`,'ok');if(!S.blds.some(b=>b.t==='training'))setTimeout(()=>toast('素材は「訓練場」を建てると使えます','ok'),1500)}})});
+ $('mB').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{if(e.dataset.lock){toast(`パーティ Lv${e.dataset.lock}から。訓練場で鍛えよう`,'bad');return}const k=e.dataset.b;closeModal();Battle.open({stage:k,kaito:k==='golem',mute:!S.sound,lv:S.plv,bonus:partyBonus(),defs:k==='raid'?raidDefs():null},r=>{if(!r)return;if(r.win){if(k==='raid'){S.raidPend=null;S.raidWins=(S.raidWins||0)+1}S.gold+=r.gold;S.mat=(S.mat||0)+(r.mat||0);bt[k]=Math.max(bt[k]||0,r.stars||1);save();hud();toast(`勝利！ ${fmt(r.gold)}G と 素材${r.mat}こ を手に入れた`,'ok');if(!S.blds.some(b=>b.t==='training'))setTimeout(()=>toast('素材は「訓練場」を建てると使えます','ok'),1500)}})});
  const oh=$('oldHeist');if(oh)oh.onclick=()=>{closeModal();openHeist()}}
 $('bDef').onclick=()=>{sfx('tap');showDef=!showDef;updDefBtn();if(showDef){const I=defInfo();toast(`村の守り ${Math.round(I.d*100)}%`+(I.yg?'　門番がヤバ社員です…':I.blind.length?`　死角が${I.blind.length}か所`:'　死角なし'),I.yg||I.blind.length?'bad':'ok')}};
 $('bFast').onclick=()=>{sfx('coin');const r=monthTick();S.last=now();hud();showReport(r,1)};
