@@ -247,7 +247,7 @@ function renderPanel(b){const d=BD[b.t],ss=staffIn(b),pn=$('bpanel');
  pn.querySelectorAll('[data-off]').forEach(e=>e.onclick=()=>{const st=S.staff.find(s=>s.pid===e.dataset.off);st.b=null;save();sfx('tap');renderPanel(b)});
  pn.querySelectorAll('[data-talk]').forEach(e=>e.onclick=()=>talk(S.staff.find(s=>s.pid===e.dataset.talk)));
  const ap=$('bpApps');if(ap)ap.onclick=openApps;
- const tr=$('bpTrain');if(tr)tr.onclick=()=>{const c=trainCost();if(S.gold<c.g||(S.mat||0)<c.m){toast(S.gold<c.g?'お金が足りません':'素材が足りません。戦って集めよう','bad');return}S.gold-=c.g;S.mat-=c.m;S.plv++;save();sfx('ok');hud();toast(`パーティ Lv ${S.plv} になった！`,'ok');renderPanel(b)}}
+ const tr=$('bpTrain');if(tr)tr.onclick=()=>{const c=trainCost();if(S.gold<c.g||(S.mat||0)<c.m){toast(S.gold<c.g?'お金が足りません':'素材が足りません。戦って集めよう','bad');return}S.gold-=c.g;S.mat-=c.m;S.plv++;save();sfx('ok');hud();toast(`パーティ Lv ${S.plv} になった！`,'ok');renderPanel(b);setTimeout(checkJoin,900)}}
 function raidDefs(){const n=t=>S.blds.filter(b=>b.t===t&&defActive(b)).length;return{tower:Math.min(2,n('tower')),gate:Math.min(2,n('gate')),crystal:n('crystal')>0?1:0,kennel:n('kennel')>0?1:0}}
 function trainCost(){return{g:(20+15*(S.plv-1))*MAN,m:3+2*(S.plv-1)}}
 function partyBonus(){const n=t=>Math.min(2,S.blds.filter(b=>b.t===t).length);return{atk:.05*n('smith'),hp:.05*n('inn')}}
@@ -328,13 +328,32 @@ function checkStory(){if(typeof storyNext!=='function'||typeof playStory!=='func
 // --- ボタン
 $('bBuild').onclick=()=>{sfx('tap');openBuild()};$('bStaff').onclick=()=>{sfx('tap');openStaff()};$('bApps').onclick=()=>{sfx('tap');openApps()};
 $('bRep').onclick=()=>{sfx('tap');S.reports[0]?showReport(S.reports[0],1):toast('まだ報告はありません。1か月たつと届きます')};
-$('bStory').onclick=()=>{sfx('tap');if(typeof openStoryList==='function')openStoryList();else toast('物語は準備中です')};$('bHeist').onclick=()=>{sfx('tap');openBattle()};
+$('bStory').onclick=()=>{sfx('tap');if(typeof openStoryList==='function')openStoryList();else toast('物語は準備中です')};$('bHeist').onclick=()=>{sfx('tap');if(typeof Battle!=='undefined'&&Object.keys(JOIN).some(id=>!(S.own||[]).includes(id)&&JOIN[id].ok()))checkJoin();else openBattle()};
+// --- 仲間（12/20〜）：加入とパーティ編成
+const JOIN={kotoha:{why:'ねむり森のヌシに勝つ',ok:()=>(S.btl||{}).nushi>0,line:'ことは「あの森の祈りの鈴、あなたたちが守ってくれたんですね。……わたしも、一緒に行かせてください！」'},
+ ibuki:{why:'パーティ Lv2 になる',ok:()=>S.plv>=2,line:'いぶき「訓練場、見てたよ。ボクの魔法も試させてよ。……べつに、仲間になりたいとかじゃないけど！」'},
+ soji:{why:'迎撃戦で村を守りきる',ok:()=>(S.raidWins||0)>0,line:'蒼司「狼の群れを追い返したのは、お前らか。……弟子が世話になる。俺も手を貸そう。」'}};
+function checkJoin(){if(typeof Battle==='undefined')return;S.own=S.own||[];let got=[];for(const id in JOIN){if(!S.own.includes(id)&&JOIN[id].ok()){S.own.push(id);got.push(id)}}
+ if(!got.length)return;save();sfx('ok');const H=Battle.HEROES;
+ openModal('🎉 仲間が加わった！',got.map(id=>`<div class="chrow"><b>${H[id].full}</b>（${H[id].rar}・${H[id].role}・${elN(H[id].el)}）<br><small>${JOIN[id].line}</small></div>`).join('')+`<div class="qb"><button class="btn y" id="jParty">パーティを組む</button></div>`);$('jParty').onclick=()=>{closeModal();openParty()}}
+function elN(e){return{fire:'火',water:'水',earth:'土',wind:'風',light:'光',dark:'闇'}[e]||e}
+function myParty(){const own=S.own||[];let p=(S.party||[]).filter(id=>own.includes(id));if(!p.length)p=own.slice(0,4);return p.slice(0,4)}
+function openParty(back){const H=Battle.HEROES,own=S.own||[];let sel=myParty();
+ const draw=()=>{const ids=Object.keys(H);const pairOn=id=>sel.includes(id)&&sel.includes(H[id].pair);
+  openModal('👥 パーティ（4人まで）',`<div class="note">タップで入れる・外す。<b>相棒どうし</b>を一緒に入れて同じターンに必殺技を重ねると「相棒つなぎ」で追加ダメージが大きくなる。${own.includes('yoiboshi')?'怪盗の予告状バトルでは、ヨイボシが必ず入る。':''}</div>
+  <div class="qb">${ids.map(id=>{const h=H[id],has=own.includes(id),on=sel.includes(id);if(!has){const j=JOIN[id];return`<button class="btn dis" data-lockc="${id}">？？？<br><small>${j?'🔒 '+j.why:'まだ会っていない'}</small></button>`}
+   return`<button class="btn ${on?'y':''}" data-c="${id}">${on?'✔ ':''}${h.name}<small style="margin-left:4px">${h.rar}</small><br><small>${h.role}・${elN(h.el)}${pairOn(id)?'　💞相棒':''}</small></button>`}).join('')}</div>
+  <div class="qb"><button class="btn wide" id="ptyOk">これで決定（${sel.length}/4）</button></div>`);
+  $('mB').querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{const id=e.dataset.c;if(sel.includes(id))sel=sel.filter(x=>x!==id);else if(sel.length<4)sel.push(id);else{toast('4人までです。だれかを外してね','bad');return}sfx('tap');draw()});
+  $('mB').querySelectorAll('[data-lockc]').forEach(e=>e.onclick=()=>{const j=JOIN[e.dataset.lockc];toast(j?`条件：${j.why}`:'まだ会っていない','bad')});
+  $('ptyOk').onclick=()=>{if(!sel.length){toast('1人は入れてね','bad');return}S.party=sel.slice();save();sfx('ok');closeModal();if(back)openBattle()}};
+ draw()}
 // --- 戦う（12/16〜 新しい主役）
 function openBattle(){if(typeof Battle==='undefined'){toast('戦闘は準備中です','bad');return}const bt=S.btl||(S.btl={});const st=k=>'★'.repeat(bt[k]||0)+'☆'.repeat(3-(bt[k]||0));const bo=partyBonus();
  const L=[...(S.raidPend?[['raid','r',1]]:[]),['slime','y',1],['nushi','y',1],['golem','r',2],['dragon','r',4]];
- openModal('⚔️ 戦う（試作）',`<div class="note">パーティ Lv ${S.plv}（攻撃・HP +${Math.round((S.plv-1)*8)}%${bo.atk?`、鍛冶屋 攻撃+${Math.round(bo.atk*100)}%`:''}${bo.hp?`、宿屋 HP+${Math.round(bo.hp*100)}%`:''}）　素材 ${S.mat||0}こ<br>勝つとお金と素材。素材は村の「訓練場」でパーティを鍛えるのに使う。</div><div class="qb">${L.map(([k,c,need])=>{const d=Battle.STAGES[k];if(!d)return'';const lock=S.plv<need;return`<button class="btn ${lock?'':c}" data-b="${k}" ${lock?'data-lock="'+need+'"':''}>${d.name}（${d.diff}）<br><small>${lock?`🔒 パーティ Lv${need}から`:st(k)+'　素材'+d.mat}</small></button>`}).join('')}</div>${heistOpen()?'<div class="qb"><button class="btn" id="oldHeist">潜入（前の試作・保留中）</button></div>':''}`);
- $('mB').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{if(e.dataset.lock){toast(`パーティ Lv${e.dataset.lock}から。訓練場で鍛えよう`,'bad');return}const k=e.dataset.b;closeModal();Battle.open({stage:k,kaito:k==='golem',mute:!S.sound,lv:S.plv,bonus:partyBonus(),defs:k==='raid'?raidDefs():null},r=>{if(!r)return;if(r.win){if(k==='raid'){S.raidPend=null;S.raidWins=(S.raidWins||0)+1}S.gold+=r.gold;S.mat=(S.mat||0)+(r.mat||0);bt[k]=Math.max(bt[k]||0,r.stars||1);save();hud();toast(`勝利！ ${fmt(r.gold)}G と 素材${r.mat}こ を手に入れた`,'ok');if(!S.blds.some(b=>b.t==='training'))setTimeout(()=>toast('素材は「訓練場」を建てると使えます','ok'),1500)}})});
- const oh=$('oldHeist');if(oh)oh.onclick=()=>{closeModal();openHeist()}}
+ openModal('⚔️ 戦う（試作）',`<div class="note">パーティ Lv ${S.plv}（攻撃・HP +${Math.round((S.plv-1)*8)}%${bo.atk?`、鍛冶屋 攻撃+${Math.round(bo.atk*100)}%`:''}${bo.hp?`、宿屋 HP+${Math.round(bo.hp*100)}%`:''}）　素材 ${S.mat||0}こ<br>勝つとお金と素材。素材は村の「訓練場」でパーティを鍛えるのに使う。</div><div class="qb"><button class="btn s" id="bParty">👥 パーティ：${myParty().map(id=>Battle.HEROES[id].name).join('・')}</button></div><div class="qb">${L.map(([k,c,need])=>{const d=Battle.STAGES[k];if(!d)return'';const lock=S.plv<need;return`<button class="btn ${lock?'':c}" data-b="${k}" ${lock?'data-lock="'+need+'"':''}>${d.name}（${d.diff}）<br><small>${lock?`🔒 パーティ Lv${need}から`:st(k)+'　素材'+d.mat}</small></button>`}).join('')}</div>${heistOpen()?'<div class="qb"><button class="btn" id="oldHeist">潜入（前の試作・保留中）</button></div>':''}`);
+ $('mB').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{if(e.dataset.lock){toast(`パーティ Lv${e.dataset.lock}から。訓練場で鍛えよう`,'bad');return}const k=e.dataset.b;closeModal();Battle.open({stage:k,kaito:k==='golem',party:myParty(),mute:!S.sound,lv:S.plv,bonus:partyBonus(),defs:k==='raid'?raidDefs():null},r=>{if(!r)return;if(r.win){if(k==='raid'){S.raidPend=null;S.raidWins=(S.raidWins||0)+1}S.gold+=r.gold;S.mat=(S.mat||0)+(r.mat||0);bt[k]=Math.max(bt[k]||0,r.stars||1);save();hud();toast(`勝利！ ${fmt(r.gold)}G と 素材${r.mat}こ を手に入れた`,'ok');if(!S.blds.some(b=>b.t==='training'))setTimeout(()=>toast('素材は「訓練場」を建てると使えます','ok'),1500);setTimeout(checkJoin,900)}})});
+ $('bParty').onclick=()=>{closeModal();openParty(1)};const oh=$('oldHeist');if(oh)oh.onclick=()=>{closeModal();openHeist()}}
 $('bDef').onclick=()=>{sfx('tap');showDef=!showDef;updDefBtn();if(showDef){const I=defInfo();toast(`村の守り ${Math.round(I.d*100)}%`+(I.yg?'　門番がヤバ社員です…':I.blind.length?`　死角が${I.blind.length}か所`:'　死角なし'),I.yg||I.blind.length?'bad':'ok')}};
 $('bFast').onclick=()=>{sfx('coin');const r=monthTick();S.last=now();hud();showReport(r,1)};
 $('bMenu').onclick=()=>{openModal('設定',`<div class="qb"><button class="btn" id="sSnd">${S.sound?'音：オン':'音：オフ'}</button><button class="btn r" id="sReset">最初からやり直す</button></div><p class="note">これは新しい版（v2）の試作です。友だちに配っている今の版はそのまま残っています。</p>`);$('sSnd').onclick=()=>{S.sound=!S.sound;save();closeModal()};$('sReset').onclick=()=>confirmBox('セーブを消して最初からやり直しますか？',resetAll,'消す')};

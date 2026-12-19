@@ -12,28 +12,40 @@ const R=(a,b)=>a+Math.random()*(b-a),CL=(v,a,b)=>Math.max(a,Math.min(b,v));
 const EL={fire:{n:'火',c:'#ff6a3a'},water:{n:'水',c:'#3aa0ff'},earth:{n:'土',c:'#c8963a'},wind:{n:'風',c:'#4ed07a'},light:{n:'光',c:'#ffe066'},dark:{n:'闇',c:'#b07aff'}};
 const BEATS={fire:'wind',wind:'earth',earth:'water',water:'fire',light:'dark',dark:'light'};
 
-/* ---------- 仲間（仮。キャラを深く作る回で差し替える） ---------- */
+/* ---------- 仲間（chars.json の8人。名前・性格・物語は chars.json、戦いの数字はここ） ---------- */
 const HEROES={
- yota:{name:'陽太',role:'剣',el:'fire',hp:18000,atk:5200,col:'#d84a3a',hair:'#3a2418',
+ yota:{name:'陽太',full:'戸川陽太',rar:'SR',pair:'chika',role:'剣',el:'fire',hp:18000,atk:5200,col:'#d84a3a',hair:'#3a2418',
   sk:[{n:'烈火の型',cd:3,d:'火の大技（2.5倍）',f:(B,u)=>hitEnemy(B,u,2.5,{tag:'烈火の型'})},
       {n:'鼓舞',cd:5,d:'全員の攻撃+30%（3ターン）',f:(B,u)=>{B.party.forEach(p=>p.alive&&addBuff(p,'atk',.3,3));pop(B,u,'攻撃アップ！','#ffb04a')}}],
   ou:{n:'紅蓮一文字',m:6,line:'まとめて焼き斬る！'}},
- junichi:{name:'純一',role:'盾',el:'earth',hp:26000,atk:3400,col:'#7a6a4a',hair:'#222',
+ junichi:{name:'純一',full:'真壁純一',rar:'R',pair:'komugi',role:'盾',el:'earth',hp:26000,atk:3400,col:'#7a6a4a',hair:'#222',
   sk:[{n:'かばう',cd:4,d:'2ターン、敵の攻撃を引き受け、受けるダメージ半分',f:(B,u)=>{addBuff(u,'taunt',1,2);addBuff(u,'guard',.5,2);pop(B,u,'かばう！','#8fd0ff')}},
       {n:'大地の守り',cd:5,d:'全員の受けるダメージ-30%（3ターン）',f:(B,u)=>{B.party.forEach(p=>p.alive&&addBuff(p,'def',.3,3));pop(B,u,'守りアップ！','#8fd0ff')}}],
   ou:{n:'岩壁衝',m:4.5,line:'ここは通さない！',after:(B,u)=>{B.party.forEach(p=>p.alive&&addBuff(p,'def',.2,2))}}},
- komugi:{name:'こむぎ',role:'回復',el:'wind',hp:15000,atk:3000,col:'#4ea86a',hair:'#c8823a',
+ komugi:{name:'こむぎ',full:'小柴こむぎ',rar:'R',pair:'junichi',role:'回復',el:'wind',hp:15000,atk:3000,col:'#4ea86a',hair:'#c8823a',
   sk:[{n:'ひだまりの歌',cd:3,d:'全員のHPを30%回復',f:(B,u)=>{B.party.forEach(p=>p.alive&&heal(B,p,p.mhp*.3))}},
       {n:'風の加護',cd:5,d:'全員の必殺技ゲージ+25',f:(B,u)=>{B.party.forEach(p=>{if(p.alive){p.g=Math.min(100,p.g+25);pop(B,p,'ゲージ+25','#ffe066')}})}}],
   ou:{n:'若葉のそよ風',m:4,line:'みんな、もうひとふんばり！',after:(B,u)=>{B.party.forEach(p=>p.alive&&heal(B,p,p.mhp*.2))}}},
- chika:{name:'ちか',role:'弓',el:'fire',hp:14000,atk:4800,col:'#e08a2a',hair:'#5a2a1a',
+ chika:{name:'ちか',full:'緋森ちか',rar:'SR',pair:'yota',role:'弓',el:'fire',hp:14000,atk:4800,col:'#e08a2a',hair:'#5a2a1a',
   sk:[{n:'三連射',cd:3,d:'3回攻撃',f:(B,u)=>{for(let i=0;i<3;i++)hitEnemy(B,u,1,{delay:i*.12,small:1})}},
       {n:'弱点さがし',cd:4,d:'敵の防御-25%（3ターン）',f:(B,u)=>{addBuff(B.en,'defdn',.25,3);pop(B,B.en,'防御ダウン','#8fd0ff')}}],
   ou:{n:'燎原の矢雨',m:5.5,line:'逃がさないよ！'}},
- yoiboshi:{name:'ヨイボシ',role:'怪盗',el:'dark',hp:16000,atk:6000,col:'#2a2a5a',hair:'#1a1a2a',kaito:1,
+ yoiboshi:{name:'ヨイボシ',full:'水城ひより',rar:'SSR',pair:'kotoha',role:'怪盗',el:'dark',hp:16000,atk:6000,col:'#2a2a5a',hair:'#1a1a2a',kaito:1,
   sk:[{n:'いただきます',cd:3,d:'敵の強化を1つ盗んで味方のものにする',f:(B,u)=>steal(B,u)},
       {n:'月影',cd:4,d:'次の敵の攻撃を1回かわす',f:(B,u)=>{addBuff(u,'dodge',1,2);pop(B,u,'月影','#c8b0ff')}}],
-  ou:{n:'宵星の一閃',m:8,line:'予告どおり、いただいていく。',after:(B,u)=>breakAlert(B)}}
+  ou:{n:'宵星の一閃',m:8,line:'予告どおり、いただいていく。',after:(B,u)=>breakAlert(B)}},
+ soji:{name:'蒼司',full:'汐見蒼司',rar:'SSR',pair:'ibuki',role:'槍',el:'water',hp:21000,atk:5600,col:'#2a5a8a',hair:'#3a3a40',
+  sk:[{n:'潮騒突き',cd:3,d:'水の2連突き（1.4倍×2）＋敵の攻撃-20%（2ターン）',f:(B,u)=>{hitEnemy(B,u,1.4,{small:1});hitEnemy(B,u,1.4,{delay:.1});Q(B,0,()=>{addBuff(B.en,'atkdn',.2,2);pop(B,B.en,'攻撃ダウン','#8fd0ff')})}},
+      {n:'凪の構え',cd:4,d:'2ターン、攻撃を受けると水の反撃',f:(B,u)=>{addBuff(u,'counter',1,2);pop(B,u,'凪の構え','#8fd0ff')}}],
+  ou:{n:'蒼海穿ち',m:7,line:'波に、のまれな。'}},
+ kotoha:{name:'ことは',full:'白瀬ことは',rar:'SR',pair:'yoiboshi',role:'支援',el:'light',hp:19000,atk:3600,col:'#e8e4f4',hair:'#e8d48a',
+  sk:[{n:'祈りの鈴',cd:4,d:'全員の受けるダメージ-25%（3ターン）',f:(B,u)=>{B.party.forEach(p=>p.alive&&addBuff(p,'def',.25,3));pop(B,u,'守りアップ！','#ffe066')}},
+      {n:'聖なる守り',cd:4,d:'いちばん弱っている仲間の受けるダメージ半分（2ターン）',f:(B,u)=>{const t=B.party.filter(p=>p.alive).sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];if(t){addBuff(t,'guard',.5,2);pop(B,t,'聖なる守り','#ffe066')}}}],
+  ou:{n:'天つ鈴の光輪',m:3,line:'光よ、みんなの道を照らして！',after:(B,u)=>{B.party.forEach(p=>{if(p.alive){heal(B,p,p.mhp*.25);addBuff(p,'atk',.2,3);addBuff(p,'def',.2,3)}})}}},
+ ibuki:{name:'いぶき',full:'篠目いぶき',rar:'R',pair:'soji',role:'魔法',el:'wind',hp:13000,atk:5400,col:'#3a8a5a',hair:'#6a4a2a',
+  sk:[{n:'つむじ風',cd:3,d:'風の魔法（1.8倍）。たまに敵の特殊技を1つ遅らせる',f:(B,u)=>{hitEnemy(B,u,1.8,{tag:'つむじ風'});Q(B,0,()=>{if(B.en.alive&&Math.random()<.35){B.en.cnt++;pop(B,B.en,'特殊技が遅れた！','#9dffb0')}})}},
+      {n:'風読み',cd:4,d:'自分の攻撃+60%（2ターン）、必殺技ゲージ+25',f:(B,u)=>{addBuff(u,'atk',.6,2);u.g=Math.min(100,u.g+25);pop(B,u,'風読み','#9dffb0')}}],
+  ou:{n:'大嵐の風車',m:6.5,line:'見てなよ、これがボクの本気だ！',after:(B,u)=>{addBuff(B.en,'atkdn',.25,2)}}}
 };
 /* ---------- 敵 ---------- */
 const STAGES={
@@ -94,7 +106,8 @@ function posOf(u){if(u===B.en)return{x:W*.74,y:H*.56};const i=B.party.indexOf(u)
 
 /* ---------- はじめる ---------- */
 function open(opts,onEnd){if(B)close();opts=opts||{};const st=STAGES[opts.stage]||STAGES.nushi;cb=onEnd||null;
- const ids=(opts.kaito&&!st.party.includes('yoiboshi'))?['yoiboshi'].concat(st.party.slice(0,3)):st.party.slice();
+ let base=(Array.isArray(opts.party)&&opts.party.length?opts.party:st.party).filter(id=>HEROES[id]).slice(0,4);if(!base.length)base=st.party.slice();
+ const ids=(opts.kaito&&!base.includes('yoiboshi'))?['yoiboshi'].concat(base.slice(0,3)):base;
  const kaito=ids.some(id=>HEROES[id].kaito);
  const defs=opts.defs||{};
  B={defs,defT:0,st,stage:opts.stage||'nushi',kaito,turn:1,phase:'intro',pt:0,q:[],fx:[],ui:[],hs:0,shk:0,dealt:0,auto:!!opts.auto,fast:!!opts.fast,mute:!!opts.mute,alert:0,sel:-1,ouOn:true,
@@ -112,14 +125,14 @@ function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight
 function startTurn(keepSel){B.phase='cmd';if(!keepSel)B.sel=-1;if(B.auto)setTimeout(()=>{if(B&&B.phase==='cmd'&&B.auto)autoPlay()},B.fast?150:300)}
 function useSkill(i,k){const u=B.party[i];if(!u.alive||u.cd[k]>0||B.phase!=='cmd')return;const s=u.h.sk[k];u.cd[k]=s.cd;B.phase='act';SFX.tap();
  Q(B,.05,()=>pop(B,u,s.n,'#fff',17));s.f(B,u);Q(B,.35,()=>{});Q(B,0,()=>{if(B.en.alive)startTurn(true);else win()})}
-function attack(){if(B.phase!=='cmd')return;B.phase='act';B.sel=-1;SFX.tap();let chain=[];
+function attack(){if(B.phase!=='cmd')return;B.phase='act';B.sel=-1;SFX.tap();let chain=[],who=[];
  for(const u of B.party){if(!u.alive)continue;
   if(u.g>=100&&B.ouOn){const o=u.h.ou;Q(B,1.05,()=>{if(!B.en.alive)return;B.cut={u,t:0};SFX.cut()});Q(B,0,()=>{B.cut=null});
-   Q(B,.25,()=>{if(!B.en.alive)return;lunge(u);u.g=0;const r=dmgTo(B,u,o.m,{});B.fx.push({k:'slash',c:EL[u.h.el].c,a:0,life:.45});dealEnemy(B,r.d,{big:1,weak:r.weak,crit:r.crit,u});chain.push(r.d);if(o.after)o.after(B,u)})}
+   Q(B,.25,()=>{if(!B.en.alive)return;lunge(u);u.g=0;const r=dmgTo(B,u,o.m,{});B.fx.push({k:'slash',c:EL[u.h.el].c,a:0,life:.45});dealEnemy(B,r.d,{big:1,weak:r.weak,crit:r.crit,u});chain.push(r.d);who.push(u);if(o.after)o.after(B,u)})}
   else{const hits=Math.random()<.25?2:1;for(let h=0;h<hits;h++)Q(B,h?.14:.22,()=>{if(!B.en.alive)return;lunge(u);const r=dmgTo(B,u,1,{});dealEnemy(B,r.d,{crit:r.crit,weak:r.weak,u,quiet:h>0});u.g=Math.min(100,u.g+(h?10:22))})}}
  // つなぎ技
- Q(B,.1,()=>{if(chain.length>=2&&B.en.alive){const n=chain.length,mul=[0,0,.35,.6,.9][n];const d=Math.round(chain.reduce((a,b)=>a+b,0)*mul);
-  B.fx.push({k:'banner',t:`つなぎ技 ${n}連！`,c:'#ffe066',a:0,life:1.4,big:1});SFX.chain();Q(B,.55,()=>{dealEnemy(B,d,{big:1,crit:1});B.party.forEach(p=>{if(p.alive)p.g=Math.min(100,p.g+(n>=3?15:8))})})}});
+ Q(B,.1,()=>{if(chain.length>=2&&B.en.alive){const n=chain.length,pr=who.find(a=>who.some(b=>b.id===a.h.pair)),mul=[0,0,.35,.6,.9][n]+(pr?.3:0);const d=Math.round(chain.reduce((a,b)=>a+b,0)*mul);
+  B.fx.push({k:'banner',t:pr?`相棒つなぎ！ ${pr.name}×${HEROES[pr.h.pair].name}`:`つなぎ技 ${n}連！`,c:pr?'#ff9ad0':'#ffe066',a:0,life:1.4,big:1});SFX.chain();Q(B,.55,()=>{dealEnemy(B,d,{big:1,crit:1});B.party.forEach(p=>{if(p.alive)p.g=Math.min(100,p.g+(n>=3?15:8))})})}});
  Q(B,.35,()=>{if(!B.en.alive){win();return}enemyAct()})}
 function enemyAct(){const e=B.en;
  if(e.stun){Q(B,.6,()=>{pop(B,e,'ひるんでいる…','#8fffd0',18);e.stun=0});Q(B,.3,endTurn);return}
@@ -127,19 +140,19 @@ function enemyAct(){const e=B.en;
  if(e.cnt<=0){e.cnt=e.cntMax;// 特殊技（全体）
   const nm=SPECIAL[B.st.kind][e.rage?1:0];
   Q(B,.1,()=>{B.fx.push({k:'banner',t:nm,c:'#ff6a5a',a:0,life:1.2});SFX.warn()});
-  Q(B,.9,()=>{e.kick=-30;SFX.en();shake(B,14);stop(B,.1);for(const p of alive)hurt(p,e.atk*(e.rage?1.6:1.25)*R(.9,1.1)*(1+bv(e,'atk')))})}
+  Q(B,.9,()=>{e.kick=-30;SFX.en();shake(B,14);stop(B,.1);for(const p of alive)hurt(p,e.atk*(e.rage?1.6:1.25)*R(.9,1.1)*(1+bv(e,'atk')-bv(e,'atkdn')))})}
  else{const tg=alive.find(p=>has(p,'taunt'))||alive[Math.floor(Math.random()*alive.length)];
-  Q(B,.4,()=>{e.kick=-20;SFX.en();shake(B,5);hurt(tg,e.atk*(e.rage?1.3:1)*R(.9,1.15)*(1+bv(e,'atk')))})}
+  Q(B,.4,()=>{e.kick=-20;SFX.en();shake(B,5);hurt(tg,e.atk*(e.rage?1.3:1)*R(.9,1.15)*(1+bv(e,'atk')-bv(e,'atkdn')))})}
  Q(B,.45,endTurn)}
 function hurt(p,d){if(!p.alive)return;if(B.gateBlock>0){B.gateBlock--;pop(B,p,'門番が受け止めた！','#8fd0ff',16);SFX.tap();return}if(has(p,'dodge')){p.buffs=p.buffs.filter(b=>b.k!=='dodge');pop(B,p,'かわした！','#c8b0ff');return}
- d=Math.round(d*(1-Math.min(.7,bv(p,'def')))*(1-bv(p,'guard')));p.hp=Math.max(0,p.hp-d);p.hurt=.4;p.g=Math.min(100,p.g+8);const q=posOf(p);num(B,q.x,q.y-30,d,{c:'#ff8a8a',sz:22});
+ d=Math.round(d*(1-Math.min(.7,bv(p,'def')))*(1-bv(p,'guard')));p.hp=Math.max(0,p.hp-d);p.hurt=.4;p.g=Math.min(100,p.g+8);if(has(p,'counter')&&B.en.alive&&p.hp>0){const r=dmgTo(B,p,.8,{});Q(B,.15,()=>{lunge(p);pop(B,p,'反撃！','#8fd0ff');dealEnemy(B,r.d,{crit:r.crit,weak:r.weak,u:p})})}const q=posOf(p);num(B,q.x,q.y-30,d,{c:'#ff8a8a',sz:22});
  if(p.hp<=0){p.alive=false;pop(B,p,'たおれた…','#ff8a8a')}}
 function endTurn(){const e=B.en;for(const u of[...B.party,e]){u.buffs=(u.buffs||[]).filter(b=>b.alert||--b.t>0)}for(const p of B.party)p.cd=p.cd.map(c=>Math.max(0,c-1));
  if(!B.party.some(p=>p.alive)){B.phase='lose';B.pt=0;SFX.lose();return}B.turn++;startTurn()}
 function win(){if(B.phase==='win')return;B.phase='win';B.pt=0;B.q=[];SFX.win();B.fx.push({k:'banner',t:'勝利！',c:'#ffe066',a:0,life:2,big:1});const p=posOf(B.en);for(let i=0;i<5;i++)setTimeout(()=>{if(B)burst(B,p.x+R(-60,60),p.y-R(20,90),i%2?'#ffe066':'#fff',30,500)},i*120)}
 function autoPlay(){// 回復が要る・使えるスキルがあれば使う、なければ攻撃
  const low=B.party.some(p=>p.alive&&p.hp<p.mhp*.6);
- for(let i=0;i<B.party.length;i++){const u=B.party[i];if(!u.alive)continue;for(let k=0;k<2;k++){if(u.cd[k]>0)continue;const s=u.h.sk[k];if(s.n==='ひだまりの歌'&&!low)continue;if(s.n==='いただきます'&&!B.en.buffs.length)continue;useSkill(i,k);return}}
+ for(let i=0;i<B.party.length;i++){const u=B.party[i];if(!u.alive)continue;for(let k=0;k<2;k++){if(u.cd[k]>0)continue;const s=u.h.sk[k];if((s.n==='ひだまりの歌'||s.n==='聖なる守り')&&!low)continue;if(s.n==='いただきます'&&!B.en.buffs.length)continue;useSkill(i,k);return}}
  attack()}
 
 /* ---------- 入力 ---------- */
@@ -206,6 +219,9 @@ function drawChibi(u,x,y,T,sc){const h=u.h,bob=Math.sin(T*3+u.seed)*2,dead=!u.al
  else if(h.role==='盾'){X.fillStyle='#9aa0b0';X.strokeStyle='#333';rr(-2,-14,18,28,6);X.fill();X.stroke()}
  else if(h.role==='弓'){X.strokeStyle='#8a5a2a';X.lineWidth=3;X.beginPath();X.arc(6,0,16,-1.2,1.2);X.stroke();X.strokeStyle='#eee';X.lineWidth=1;X.beginPath();X.moveTo(6+16*Math.cos(-1.2),16*Math.sin(-1.2));X.lineTo(6+16*Math.cos(1.2),16*Math.sin(1.2));X.stroke()}
  else if(h.role==='回復'){X.strokeStyle='#8a6a3a';X.lineWidth=3;X.beginPath();X.moveTo(0,10);X.lineTo(10,-24);X.stroke();X.fillStyle='#9dffb0';X.beginPath();X.arc(10,-26,5,0,7);X.fill()}
+ else if(h.role==='槍'){X.strokeStyle='#8a6a3a';X.lineWidth=4;X.beginPath();X.moveTo(-10,4);X.lineTo(40,-10);X.stroke();X.fillStyle='#cfe8ff';X.beginPath();X.moveTo(40,-16);X.lineTo(52,-13);X.lineTo(41,-5);X.fill()}
+ else if(h.role==='支援'){X.strokeStyle='#d8c070';X.lineWidth=3;X.beginPath();X.moveTo(0,10);X.lineTo(10,-24);X.stroke();X.strokeStyle='#ffe066';X.lineWidth=2;X.beginPath();X.arc(10,-28,7,0,7);X.stroke();X.fillStyle='#ffe066';X.beginPath();X.arc(10,-20,3,0,7);X.fill()}
+ else if(h.role==='魔法'){X.strokeStyle='#5a3a1a';X.lineWidth=3;X.beginPath();X.moveTo(0,6);X.lineTo(16,-18);X.stroke();X.fillStyle='#9dffb0';X.beginPath();X.arc(17,-20,5+Math.sin(T*6)*1.5,0,7);X.fill()}
  else{X.strokeStyle='#e8e0ff';X.lineWidth=3;X.beginPath();X.moveTo(0,0);X.lineTo(20,-4);X.stroke()}
  X.restore();
  // 頭
