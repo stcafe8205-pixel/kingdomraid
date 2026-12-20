@@ -111,7 +111,7 @@ function open(opts,onEnd){if(B)close();opts=opts||{};const st=STAGES[opts.stage]
  const kaito=ids.some(id=>HEROES[id].kaito);
  const defs=opts.defs||{};
  B={defs,defT:0,st,stage:opts.stage||'nushi',kaito,turn:1,phase:'intro',pt:0,q:[],fx:[],ui:[],hs:0,shk:0,dealt:0,auto:!!opts.auto,fast:!!opts.fast,mute:!!opts.mute,alert:0,sel:-1,ouOn:true,
-  party:ids.map(id=>{const h=HEROES[id],lv=Math.max(1,opts.lv||1),bo=opts.bonus||{},mh=Math.round(h.hp*(1+.08*(lv-1))*(1+(bo.hp||0))),ma=Math.round(h.atk*(1+.08*(lv-1))*(1+(bo.atk||0)));return{id,h,name:h.name,hp:mh,mhp:mh,atk:ma,g:kaito&&h.kaito?50:0,alive:true,cd:[0,0],buffs:[],lg:0,hurt:0,seed:Math.random()*9}}),
+  party:ids.map(id=>{const h=HEROES[id],lv=Math.max(1,opts.lv||1),bo=opts.bonus||{},km=(opts.mul&&opts.mul[id])||1,mh=Math.round(h.hp*(1+.08*(lv-1))*(1+(bo.hp||0))*km),ma=Math.round(h.atk*(1+.08*(lv-1))*(1+(bo.atk||0))*km);return{id,h,name:h.name,hp:mh,mhp:mh,atk:ma,g:kaito&&h.kaito?50:0,alive:true,cd:[0,0],buffs:[],lg:0,hurt:0,seed:Math.random()*9}}),
   en:{name:st.name,el:st.el,hp:st.hp,mhp:st.hp,atk:st.atk,def:st.def,alive:true,buffs:[],cnt:3,cntMax:3,rage:0,stun:0,brk:0,flash:0,kick:0,half:0}};
  if(kaito){// 予告状 → 最強警戒
   B.alert=3;B.en.buffs.push({k:'atk',v:.5,t:99,alert:1},{k:'def',v:.6,t:99,alert:1});B.en.rage=1;B.en.cntMax=2;B.en.cnt=2}

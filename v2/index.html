@@ -68,10 +68,11 @@ canvas{position:fixed;inset:0;display:block}
 #rot{display:none;position:fixed;inset:0;z-index:99;background:#2a1a0e;color:#fff;align-items:center;justify-content:center;text-align:center;font-size:18px;padding:20px}
 @media (orientation:portrait){#rot{display:flex}}
 #bDef.on{outline:3px solid #8cc8ff;outline-offset:1px}
+#bNakama{position:fixed;right:calc(env(safe-area-inset-right) + 10px);bottom:74px;z-index:5}
 .btn[data-lock]{filter:grayscale(.85);opacity:.75}
 </style></head><body>
 <canvas id="cv"></canvas>
-<div id="hud"><span class="hb t" id="rankV">村</span><span class="hb" id="hGold">0G</span><span class="hb" id="hMonth">1年目 1月</span><span class="hb" id="hRep">★3.0</span><span class="hb" id="hStaff">0人</span><span class="hb" id="hNext">締めまで</span><span class="sp"></span><button class="hb" id="bFast" title="テスト用">⏩ テスト：1か月進める</button><button class="hb" id="bMenu">⚙</button></div>
+<div id="hud"><span class="hb t" id="rankV">村</span><span class="hb" id="hGold">0G</span><span class="hb" id="hGem">💎0</span><span class="hb" id="hMonth">1年目 1月</span><span class="hb" id="hRep">★3.0</span><span class="hb" id="hStaff">0人</span><span class="hb" id="hNext">締めまで</span><span class="sp"></span><button class="hb" id="bFast" title="テスト用">⏩ テスト：1か月進める</button><button class="hb" id="bMenu">⚙</button></div>
 <div id="lcol">
 <button class="sq" id="bStaff">👥<small>社員</small></button>
 <button class="sq" id="bApps">🍺<small>面接</small><span class="badge"></span></button>
@@ -81,6 +82,7 @@ canvas{position:fixed;inset:0;display:block}
 <button class="sq" id="bDef">🛡️<small>守り</small></button>
 </div>
 <button class="sq" id="bBuild">🔨 建てる</button>
+<button class="sq" id="bNakama">🌟<small>仲間</small></button>
 <div id="bpanel"></div>
 <div id="placebar"><button class="btn r" id="pNo">やめる</button><button class="btn y" id="pOk">ここに建てる</button></div>
 <div id="mod"></div><div id="toast"></div>
@@ -91,4 +93,5 @@ canvas{position:fixed;inset:0;display:block}
 <script src="stealth.js" onerror="0"></script>
 <script src="battle.js" onerror="0"></script>
 <script src="village.js"></script>
+<script src="nakama.js" onerror="0"></script>
 </body></html>
