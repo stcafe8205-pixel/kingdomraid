@@ -11,22 +11,22 @@ const BD={
  inn:    {n:'宿屋',s:3,col:'#8e44ad',wall:'#fff0e0',icon:'🛏️',cost:300*MAN,up:120*MAN,slots:4,job:'inn',cap:95*MAN,kind:'shop',desc:'旅人が泊まる。気配りと掃除。'},
  farm:   {n:'畑',s:2,col:'#6aa84f',wall:'#b07a3c',icon:'🥕',cost:80*MAN,up:25*MAN,slots:2,job:'farm',cap:70*MAN,kind:'farm',desc:'地道に育てる仕事。'},
  apoth:  {n:'薬屋',s:2,col:'#16a085',wall:'#eefaf4',icon:'🧪',cost:260*MAN,up:90*MAN,slots:2,job:'apothecary',cap:105*MAN,kind:'shop',desc:'ていねいさと知識の店。'},
- tavern: {n:'酒場（求人所）',s:2,col:'#a0522d',wall:'#f5deb3',icon:'🍺',cost:100*MAN,up:20*MAN,slots:2,job:'tavern',cap:80*MAN,kind:'shop',desc:'応募者が集まる。面接はここで。'},
- canteen:{n:'食堂（福利厚生）',s:2,col:'#e67e22',wall:'#fff7e6',icon:'🍙',cost:160*MAN,up:50*MAN,slots:1,job:'canteen',kind:'welfare',mood:6,desc:'社員の満足度が毎月上がる。'},
- dorm:   {n:'寮（福利厚生）',s:2,col:'#7f8c8d',wall:'#f4f4f4',icon:'🏠',cost:200*MAN,up:40*MAN,slots:0,kind:'welfare',mood:4,keep:1,desc:'満足度が上がり、引き抜かれにくくなる。'},
- rest:   {n:'休憩所（福利厚生）',s:1,col:'#27ae60',wall:'#e8f6e8',icon:'🍵',cost:60*MAN,up:15*MAN,slots:0,kind:'welfare',mood:3,desc:'小さな休憩所。満足度が少し上がる。'},
- school: {n:'研修所（福利厚生）',s:2,col:'#2c3e50',wall:'#eef2f6',icon:'📘',cost:240*MAN,up:60*MAN,slots:1,job:'trainer',kind:'welfare',exp:1.5,desc:'社員の育つ速さが上がる。'},
- vault:  {n:'金庫（守り）',s:2,col:'#7d6608',wall:'#d8d2c0',icon:'🔒',cost:180*MAN,up:30*MAN,slots:1,job:'ledger',kind:'guard',def:.25,r:1.5,desc:'お金を盗まれにくくする。帳簿係を置く。'},
- gate:   {n:'門番小屋（守り）',s:1,col:'#6e2c00',wall:'#e9d8c0',icon:'🛡️',cost:90*MAN,up:20*MAN,slots:1,job:'gate',kind:'guard',def:.3,r:4,desc:'門番を置く。門番がヤバいと、ほかの守りも意味がない。'},
- tower:  {n:'見張り台（守り）',s:1,col:'#784212',wall:'#e0c9a6',icon:'🔭',cost:110*MAN,up:20*MAN,slots:1,job:'watch',kind:'guard',def:.2,r:6,desc:'見張りを置く。遠くまで見える。'},
+ tavern: {n:'酒場',s:2,col:'#a0522d',wall:'#f5deb3',icon:'🍺',cost:100*MAN,up:20*MAN,slots:2,job:'tavern',cap:80*MAN,kind:'shop',desc:'旅人が集まる店。'},
+ canteen:{n:'食堂',s:2,col:'#e67e22',wall:'#fff7e6',icon:'🍙',cost:160*MAN,up:50*MAN,slots:1,job:'canteen',kind:'welfare',mood:6,desc:'村の食堂。'},
+ dorm:   {n:'寮',s:2,col:'#7f8c8d',wall:'#f4f4f4',icon:'🏠',cost:200*MAN,up:40*MAN,slots:0,kind:'welfare',mood:4,keep:1,desc:'村の寮。'},
+ rest:   {n:'休憩所',s:1,col:'#27ae60',wall:'#e8f6e8',icon:'🍵',cost:60*MAN,up:15*MAN,slots:0,kind:'welfare',mood:3,desc:'小さな休憩所。'},
+ school: {n:'研修所',s:2,col:'#2c3e50',wall:'#eef2f6',icon:'📘',cost:240*MAN,up:60*MAN,slots:1,job:'trainer',kind:'welfare',exp:1.5,desc:'村の研修所。'},
+ vault:  {n:'金庫（守り）',s:2,col:'#7d6608',wall:'#d8d2c0',icon:'🔒',cost:180*MAN,up:30*MAN,slots:1,job:'ledger',kind:'guard',def:.25,r:1.5,desc:'お金を盗まれにくくする。'},
+ gate:   {n:'門番小屋（守り）',s:1,col:'#6e2c00',wall:'#e9d8c0',icon:'🛡️',cost:90*MAN,up:20*MAN,slots:1,job:'gate',kind:'guard',def:.3,r:4,desc:'門を見張る。迎撃戦では敵の最初の一撃を受け止める。'},
+ tower:  {n:'見張り台（守り）',s:1,col:'#784212',wall:'#e0c9a6',icon:'🔭',cost:110*MAN,up:20*MAN,slots:1,job:'watch',kind:'guard',def:.2,r:6,desc:'遠くまで見える。迎撃戦では先制攻撃。'},
  training:{n:'訓練場',s:2,col:'#b03a2a',wall:'#f0dcc0',icon:'🎯',cost:120*MAN,up:10*MAN,slots:0,kind:'train',desc:'戦いの仲間を鍛える。お金と素材でパーティのレベルが上がる。'},
- crystal:{n:'見張りの水晶',s:1,col:'#6a5acd',wall:'#d8d0f0',icon:'🔮',cost:70*MAN,up:10*MAN,slots:0,kind:'gadget',def:.12,r:4.5,desc:'映った者を知らせる。人はいらないが、門番がヤバいと誰も見に行かない。'},
+ crystal:{n:'見張りの水晶',s:1,col:'#6a5acd',wall:'#d8d0f0',icon:'🔮',cost:70*MAN,up:10*MAN,slots:0,kind:'gadget',def:.12,r:4.5,desc:'映った者を知らせる。迎撃戦ではこちらのダメージが上がる。'},
  kennel: {n:'番犬小屋',s:1,col:'#8b5a2b',wall:'#e8d2b0',icon:'🐕',cost:60*MAN,up:12*MAN,slots:0,kind:'gadget',def:.1,r:3.5,desc:'においで気づく。走って逃げる夜盗に強い。'},
  naruko: {n:'鳴子',s:1,col:'#a08050',wall:'#efe0c0',icon:'🎐',cost:20*MAN,up:2*MAN,slots:0,kind:'gadget',def:.05,r:2.5,desc:'ひもにかかると鳴る。安いが範囲はせまい。'},
  lamp:   {n:'街灯',s:1,col:'#c08a30',wall:'#f5e6c0',icon:'🏮',cost:15*MAN,up:3*MAN,slots:0,kind:'gadget',def:.04,r:3,desc:'夜の暗がりを減らす。ほかの守りが見つけやすくなる。'}
 };
 const DEF_ITEMS=['gate','tower','vault','crystal','kennel','naruko','lamp'];
-const BUILD_ORDER=['training','bakery','market','farm','tavern','smith','apoth','inn','canteen','rest','dorm','school','gate','tower','vault','crystal','kennel','naruko','lamp'];
+const BUILD_ORDER=['training','bakery','market','farm','smith','apoth','inn','gate','tower','vault','crystal','kennel','naruko','lamp'];
 const RANKS=['N-','N','R','SR','SSR'];
 const RCOL={'N-':'#8a8a8a',N:'#9aa4ad',R:'#3a9ad9',SR:'#b05ad8',SSR:'#e0a91a'};
 const SAL={'N-':20,N:20,R:23,SR:27,SSR:32};
@@ -56,14 +56,16 @@ const isYaba=st=>P_(st.pid).tier==='yaba';
 function yabaNear(b){let n=0;for(const o of S.blds){if(o===b||!staffIn(o).some(isYaba))continue;const d=Math.hypot(o.x+BD[o.t].s/2-b.x-BD[b.t].s/2,o.y+BD[o.t].s/2-b.y-BD[b.t].s/2);if(d<=4.5)n++}return n}
 function staffPower(st,b){const p=P_(st.pid),d=BD[b.t];const fit=d.job&&p.jobs.includes(d.job)?1:.55;const rf={'N-':.5,N:.55,R:.7,SR:.85,SSR:1}[growRank(st)]+Math.min(.3,Math.max(0,lvOf(st)-45)*.005);
  const mood=.6+.4*(st.mood??70)/100;const pen=Math.max(.55,Math.pow(.85,yabaNear(b)));return(p.tier==='yaba'?.3:1)*fit*rf*mood*pen}
-function bRevenue(b){const d=BD[b.t];if(!d.cap)return 0;const demand=.7+.1*S.rep;return staffIn(b).reduce((a,st)=>a+d.cap*staffPower(st,b),0)*demand}
+// 12/22〜 人を置かなくても建てれば動く（採用・面接・ヤバ社員はなくした）
+function bRevenue(b){const d=BD[b.t];if(!d.cap)return 0;const demand=.7+.1*S.rep;return d.cap*(.2+.45*(d.slots||1))*demand}
+function upOf(b){const d=BD[b.t];return d.kind==='welfare'?0:(d.up||0)}
 // --- 守り：守りの点数 × 守りの届く範囲（死角があると下がる）。門番がヤバいと全部ゆるむ
 const bC=b=>{const z=BD[b.t].s/2;return[b.x+z,b.y+z]};
 function yabaGate(){return S.blds.some(b=>b.t==='gate'&&staffIn(b).some(isYaba))}
-function defActive(b){const k=BD[b.t];if(k.kind==='gadget')return true;if(k.kind!=='guard')return false;const ss=staffIn(b);return ss.length>0&&!ss.some(isYaba)}
+function defActive(b){const k=BD[b.t];if(k.kind==='gadget')return true;return k.kind==='guard'}
 function defTargets(){return S.blds.filter(b=>BD[b.t].cap||b.t==='vault'||b.t==='hall')}
 function covered(b){const[cx,cy]=bC(b);return S.blds.some(o=>o!==b&&defActive(o)&&BD[o.t].r&&Math.hypot(bC(o)[0]-cx,bC(o)[1]-cy)<=BD[o.t].r+BD[b.t].s/2)||(b.t==='vault'&&defActive(b))}
-function defInfo(){let base=0;for(const b of S.blds){const k=BD[b.t];if(k.kind!=='guard'&&k.kind!=='gadget')continue;const ss=staffIn(b);if(k.kind==='guard'&&!ss.length)continue;base+=k.kind==='guard'&&ss.some(isYaba)?k.def*.1:k.def}
+function defInfo(){let base=0;for(const b of S.blds){const k=BD[b.t];if(k.kind!=='guard'&&k.kind!=='gadget')continue;base+=k.def}
  const tg=defTargets(),cov=tg.filter(covered),frac=tg.length?cov.length/tg.length:0,yg=yabaGate();let d=base*(.4+.6*frac);if(yg)d*=.35;
  return{d:Math.min(.85,d),base,frac,blind:tg.filter(b=>!covered(b)),yg}}
 function defense(){return defInfo().d}
@@ -71,12 +73,9 @@ function defense(){return defInfo().d}
 // --- 初期化
 function pickPeople(n,filter){const used=new Set([...S.used,...S.staff.map(s=>s.pid),...S.apps.map(a=>a.pid)]);const pool=people().filter(p=>!used.has(p.id)&&(!filter||filter(p)));const out=[];while(out.length<n&&pool.length){out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}return out}
 function addStaff(p,b){S.staff.push({pid:p.id,b:b?b.id:null,exp:0,mood:70,rev:0,m:0});S.used.push(p.id)}
-function setupVillage(){S.blds=[{id:S.nid++,t:'hall',x:12,y:12},{id:S.nid++,t:'bakery',x:7,y:12},{id:S.nid++,t:'tavern',x:12,y:7}];
- const bak=S.blds[1];
- const y=pickPeople(1,p=>p.tier==='yaba'&&(p.impression==='SSR'||p.impression==='SR')&&p.jobs.includes('bakery'))[0]||pickPeople(1,p=>p.tier==='yaba')[0];if(y)addStaff(y,bak);
- const n=pickPeople(1,p=>p.tier==='normal'&&p.jobs.includes('bakery'))[0]||pickPeople(1,p=>p.tier==='normal')[0];if(n)addStaff(n,bak);
- const g=pickPeople(1,p=>p.tier==='gem')[0];if(g)addStaff(g,null);
- refreshApps(true);S.last=now();save()}
+function setupVillage(){S.blds=[{id:S.nid++,t:'hall',x:12,y:12},{id:S.nid++,t:'bakery',x:7,y:12},{id:S.nid++,t:'farm',x:12,y:7}];S.noStaff=1;S.last=now();save()}
+// 12/22 古いセーブ：社員はしまう（消さずに oldStaff へ）
+if(!S.noStaff){S.oldStaff=(S.oldStaff||[]).concat(S.staff||[]);S.staff=[];S.apps=[];S.noStaff=1;save()}
 function refreshApps(first){S.apps=S.apps.filter(a=>S.month-a.m<3);const need=4-S.apps.length;const ps=pickPeople(need,p=>first?p.tier!=='great':true);for(const p of ps)S.apps.push({pid:p.id,m:S.month,q:[]})}
 
 // --- 月の締め
@@ -84,10 +83,10 @@ const REV_GOOD=['店員さんが感じよかった','焼きたてがおいしい
 const REV_BAD=['店員がずっと私語してた','呼んでも来ない','レジで待たされた上に舌打ちされた','聞いたら「わからないです」だけ','開店時間なのに開いてなかった','店員が裏で座ってた'];
 function monthTick(silent){const rep={m:S.month+1,rows:[],ev:[],rev:[],quit:[],lvup:[],total:0};
  if(S.raidPend&&S.month>=S.raidPend.m){const l=Math.max(0,S.gold)*.08;S.gold-=l;S.raidPend=null;rep.ev.push(`🐺 迎え撃たなかったので、狼の群れに村を荒らされた（${fmt(l)}G）`)}
- for(const b of S.blds){const d=BD[b.t];const ss=staffIn(b);if(!d.slots&&!d.up)continue;const sales=bRevenue(b),sal=ss.reduce((a,st)=>a+salaryOf(st),0),up=d.up||0,pr=sales-sal-up;rep.total+=pr;
-  if(d.kind!=='hall')rep.rows.push({b:b.id,n:d.n,sales,sal,up,pr,closed:!!d.slots&&!ss.length&&d.kind!=='welfare'});
+ for(const b of S.blds){const d=BD[b.t];const ss=staffIn(b);if(!d.slots&&!d.up)continue;const sales=bRevenue(b),sal=0,up=upOf(b),pr=sales-sal-up;rep.total+=pr;
+  if(d.kind!=='hall')rep.rows.push({b:b.id,n:d.n,sales,sal,up,pr,closed:false});
   for(const st of ss){if(isYaba(st)&&Math.random()<.55){const p=P_(st.pid);if(p.incidents&&p.incidents.length)rep.ev.push(`${d.n}：${p.name}「${pick(p.incidents)}」`)}}
-  if(d.cap&&ss.length&&Math.random()<.8){const q=ss.reduce((a,st)=>a+staffPower(st,b),0)/ss.length;const star=clamp(Math.round(q*5+rnd(-.6,.6)),1,5);rep.rev.push({n:d.n,star,t:star>=3?pick(REV_GOOD):pick(REV_BAD)})}}
+  if(d.cap&&Math.random()<.8){const star=clamp(Math.round(3.6+rnd(-1.1,1.4)),1,5);rep.rev.push({n:d.n,star,t:star>=3?pick(REV_GOOD):pick(REV_BAD)})}}
  // 福利厚生
  const moodUp=S.blds.reduce((a,b)=>a+(BD[b.t].kind==='welfare'?(BD[b.t].mood||0):0),0),expM=S.blds.some(b=>b.t==='school'&&staffIn(b).length&&!staffIn(b).some(isYaba))?1.5:1;
  for(const st of S.staff){const p=P_(st.pid),b=bOf(st);st.m=(st.m||0)+1;
@@ -96,20 +95,19 @@ function monthTick(silent){const rep={m:S.month+1,rows:[],ev:[],rev:[],quit:[],l
   if(p.blame==='self')st.exp=(st.exp||0)+.4*expM*(.8+st.mood/250);else{st.exp=(st.exp||0)+.008*expM;if(Math.random()<.2)st.exp=Math.max(0,st.exp-.05)}
   const after=growRank(st);if(after!==before&&p.tier!=='yaba')rep.lvup.push(`${p.name} が ${after} になった！`)}
  S.gold+=rep.total;S.month++;
- if(S.gold<0){S.debtM++;rep.ev.push('金庫が赤字です。給料の支払いが遅れています');if(S.debtM>=2){const good=S.staff.filter(s=>!isYaba(s)).sort((a,b)=>RANKS.indexOf(trueRank(b))-RANKS.indexOf(trueRank(a)))[0];if(good){quit(good);rep.quit.push(`${P_(good.pid).name}「給料が遅れるなら…すみません」`)}}}else S.debtM=0;
+ if(S.gold<0){S.debtM++;rep.ev.push('金庫が赤字です。戦って稼ごう');if(S.debtM>=2){const good=S.staff.filter(s=>!isYaba(s)).sort((a,b)=>RANKS.indexOf(trueRank(b))-RANKS.indexOf(trueRank(a)))[0];if(good){quit(good);rep.quit.push(`${P_(good.pid).name}「給料が遅れるなら…すみません」`)}}}else S.debtM=0;
  // 引き抜き（半年たってから）：優秀で満足度が低い人から。ヤバ社員には声がかからない
- if(S.month>=6&&Math.random()<.25){const keep=S.blds.some(b=>b.t==='dorm')?20:0;const c=S.staff.filter(s=>!isYaba(s)&&s.mood<55-keep).sort((a,b)=>lvOf(b)-lvOf(a))[0];if(c){quit(c);rep.quit.push(`${P_(c.pid).name} がとなりの村に引き抜かれた（満足度が低かった）`)}else if(Math.random()<.4)rep.ev.push('となりの村のヘッドハンターが来たが、誰もついていかなかった')}
+if(0){const keep=S.blds.some(b=>b.t==='dorm')?20:0;const c=S.staff.filter(s=>!isYaba(s)&&s.mood<55-keep).sort((a,b)=>lvOf(b)-lvOf(a))[0];if(c){quit(c);rep.quit.push(`${P_(c.pid).name} がとなりの村に引き抜かれた（満足度が低かった）`)}else if(Math.random()<.4)rep.ev.push('となりの村のヘッドハンターが来たが、誰もついていかなかった')}
  // 夜盗（中盤から）
  if((S.heists>0||S.month>=8)&&Math.random()<.18)nightRaid(rep);
  for(const r of rep.rev)S.repHist.push(r.star);S.repHist=S.repHist.slice(-14);if(S.repHist.length)S.rep=Math.round(S.repHist.reduce((a,b)=>a+b,0)/S.repHist.length*10)/10;
- if(S.month%2===0)refreshApps();
  if(!S.raidPend&&(S.plv>=2||Object.keys(S.btl||{}).length)&&Math.random()<.35){S.raidPend={m:S.month};rep.ev.push('⚠ 荒くれ狼の群れが村に近づいている！「戦う」から迎え撃とう（次の締めまで）')}
  S.reports.unshift(rep);S.reports=S.reports.slice(0,6);save();return rep}
 const GATE_EXCUSE=['見てなかったです','私の担当の時間じゃないです','え、あれ泥棒だったんですか？','ちょっと休憩してただけです','聞いてないです'];
 function nightRaid(rep){S.raids=(S.raids||0)+1;const I=defInfo();const act=S.blds.filter(defActive).filter(b=>b.t!=='vault');
  if(Math.random()<I.d){const b=act.length?pick(act):null;const by={gate:'門番が気づいて追い返した',tower:'見張り台から見つけて、夜盗は逃げていった',crystal:'見張りの水晶に映った夜盗が、あわてて逃げていった',kennel:'番犬に吠えられて、夜盗は何も取らずに逃げた',naruko:'鳴子がカラカラ鳴って、夜盗は逃げていった',lamp:'街灯で明るくて、夜盗は入るのをあきらめた'};rep.ev.push('🛡 夜盗が来たが、'+(b?by[b.t]:'何も取れずに逃げた'));return}
  const loss=Math.max(0,S.gold)*.1;if(loss<=0){rep.ev.push('夜盗が来たが、金庫が空で何も取れずに帰った');return}S.gold-=loss;
- let why=I.yg?`（門番「${pick(GATE_EXCUSE)}」）`:I.blind.length?`（${BD[I.blind[0].t].n}のあたりが死角だった）`:I.base<.2?'（守りが手薄）':'';
+ let why=I.blind.length?`（${BD[I.blind[0].t].n}のあたりが死角だった）`:I.base<.2?'（守りが手薄）':'';
  rep.ev.push(`夜盗に入られ ${fmt(loss)}G 盗まれた${why}`)}
 function quit(st){S.staff=S.staff.filter(s=>s!==st)}
 function catchUp(){const t=now();let n=Math.floor((t-S.last)/S.hourSec);if(n<=0)return 0;n=Math.min(n,12);S.last+=n*S.hourSec;if(t-S.last>S.hourSec)S.last=t;const reps=[];for(let i=0;i<n;i++)reps.push(monthTick(true));return reps}
@@ -144,7 +142,7 @@ function drawGadget(b,t){const d=BD[b.t],x=b.x,y=b.y,[cx,cy]=P(x+.5,y+.5,0);
  else if(b.t==='naruko'){const[ax,ay]=P(x+.15,y+.5,0),[bx2,by2]=P(x+.85,y+.5,0);X.fillStyle='#6b4420';X.fillRect(ax-2,ay-22,4,22);X.fillRect(bx2-2,by2-22,4,22);X.strokeStyle='#d8c8a0';X.lineWidth=1.2;X.beginPath();X.moveTo(ax,ay-18);X.quadraticCurveTo(cx,cy-10,bx2,by2-18);X.stroke();for(let k=1;k<4;k++){const u=k/4,px=ax+(bx2-ax)*u,py=ay-18+(by2-ay)*u+Math.sin(u*Math.PI)*7+Math.sin(t*5+k)*.8;X.fillStyle='#c89a50';X.fillRect(px-2.5,py,5,7)}}
  else if(b.t==='lamp'){X.fillStyle='#4a3020';X.fillRect(cx-2,cy-40,4,40);const rg=X.createRadialGradient(cx,cy-42,1,cx,cy-42,22);rg.addColorStop(0,'rgba(255,220,140,.7)');rg.addColorStop(1,'rgba(255,200,100,0)');X.fillStyle=rg;X.beginPath();X.arc(cx,cy-42,22,0,7);X.fill();X.fillStyle='#e8503a';X.strokeStyle='#5a2010';X.beginPath();X.ellipse(cx,cy-42,6,8,0,0,7);X.fill();X.stroke()}
  if(sel===b.id){poly([P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],null,'#ffe066',3)}}
-function drawBld(b,t){const d=BD[b.t],s=d.s,x=b.x,y=b.y,ss=staffIn(b);if(d.kind==='gadget')return drawGadget(b,t);const closed=d.slots&&!ss.length&&d.kind!=='welfare'&&d.kind!=='hall';
+function drawBld(b,t){const d=BD[b.t],s=d.s,x=b.x,y=b.y,ss=staffIn(b);if(d.kind==='gadget')return drawGadget(b,t);const closed=false;
  poly([P(x+.05,y+.05),P(x+s-.05,y+.05),P(x+s-.05,y+s-.05),P(x+.05,y+s-.05)],'rgba(30,70,15,.35)');
  if(b.t==='farm'){for(let i=0;i<4;i++){const yy=y+.2+i*(s-.4)/4;poly([P(x+.2,yy),P(x+s-.2,yy),P(x+s-.2,yy+.3),P(x+.2,yy+.3)],'#8a5a2b');for(let j=0;j<5;j++){const[a,c]=P(x+.35+j*(s-.6)/4,yy+.15,4);X.fillStyle=i%2?'#ff8c1a':'#5cbf3a';X.beginPath();X.arc(a,c,3.5,0,7);X.fill()}}}
  else if(b.t==='market'){box(x+.3,y+.3,x+s-.3,y+s-.3,0,14,'#b07a3c');const st=['#e74c3c','#fff'];for(let i=0;i<4;i++){const x0=x+.2+i*(s-.4)/4;poly([P(x0,y+.2,30),P(x0+(s-.4)/4,y+.2,30),P(x0+(s-.4)/4,y+s-.2,22),P(x0,y+s-.2,22)],st[i%2],'rgba(0,0,0,.2)')}for(let j=0;j<5;j++){const[a,c]=P(x+.5+j*.22,y+s-.35,16);X.fillStyle=['#e74c3c','#f1c40f','#27ae60'][j%3];X.beginPath();X.arc(a,c,3,0,7);X.fill()}}
@@ -170,11 +168,16 @@ const walkers=[];
 function staffAnchor(st){const b=bOf(st);if(!b)return null;const s=BD[b.t].s;return{fx:b.x+s/2,fy:b.y+s+.35,bx:b.x+s-.2,by:b.y+.2}}
 function syncWalkers(){const ids=new Set(S.staff.filter(s=>s.b).map(s=>s.pid));for(let i=walkers.length-1;i>=0;i--){const w=walkers[i];if(w.kind==='staff'&&!ids.has(w.pid))walkers.splice(i,1)}
  for(const st of S.staff){if(!st.b)continue;let w=walkers.find(x=>x.kind==='staff'&&x.pid===st.pid);const a=staffAnchor(st);if(!w){w={kind:'staff',pid:st.pid,gx:a.fx,gy:a.fy,tx:a.fx,ty:a.fy,t:0,seed:Math.random()*9};walkers.push(w)}w.a=a;w.yaba=isYaba(st)}
+ // 12/22 パーティの仲間が村を歩く（タップで話す）
+ if(typeof Battle!=='undefined'){const pt=myParty();for(let i=walkers.length-1;i>=0;i--){const w=walkers[i];if(w.kind==='hero'&&!pt.includes(w.id))walkers.splice(i,1)}
+  for(const id of pt){if(!walkers.some(w=>w.kind==='hero'&&w.id===id)){const h=Battle.HEROES[id];const q=streetPt();walkers.push({kind:'hero',id,name:h.name,c:h.col,hair:h.hair,gx:q[0],gy:q[1],tx:q[0],ty:q[1],t:0,seed:Math.random()*9})}}}
  const want=2+Math.round(S.rep*2);const cs=walkers.filter(w=>w.kind==='cust');if(cs.length<want&&Math.random()<.05)spawnCust()}
-function spawnCust(){const shops=S.blds.filter(b=>BD[b.t].cap&&staffIn(b).length);const tg=shops.length?pick(shops):null;const fromV=Math.random()<.5;const e=fromV?[10.5,-.5]:[-.5,10.5];
+function spawnCust(){const shops=S.blds.filter(b=>BD[b.t].cap);const tg=shops.length?pick(shops):null;const fromV=Math.random()<.5;const e=fromV?[10.5,-.5]:[-.5,10.5];
  const w={kind:'cust',gx:e[0],gy:e[1],path:[],t:0,seed:Math.random()*9,c:pick(['#e74c3c','#3498db','#9b59b6','#e67e22','#16a085']),hair:pick(['#5a3a22','#2a1a10','#c08a3a','#888'])};
  if(tg){const s=BD[tg.t].s,dx=tg.x+s/2,dy=tg.y+s+.4;w.path=[[10.5,10.5],[dx,10.5],[dx,dy],['wait',2+Math.random()*2,tg.id],[dx,10.5],[fromV?N+.5:10.5,fromV?10.5:N+.5]]}else w.path=[[10.5,10.5],[N+.5,10.5]];walkers.push(w)}
+function streetPt(){const r=Math.random(),v=rnd(1.5,N-1.5);return r<.5?[v,rnd(10.2,11.8)]:[rnd(10.2,11.8),v]}
 function updWalkers(dt,t){for(let i=walkers.length-1;i>=0;i--){const w=walkers[i];w.t+=dt;
+ if(w.kind==='hero'){if(w.say>0)w.say-=dt;const dx=w.tx-w.gx,dy=w.ty-w.gy,d=Math.hypot(dx,dy);if(d<.05){w.wait=(w.wait||0)-dt;w.mv=false;if(w.wait<=0){const q=Math.random()<.5?[w.gx+rnd(-3,3),w.gy]:[w.gx,w.gy+rnd(-3,3)];const onS=isStreet(Math.floor(q[0]),Math.floor(q[1]))&&q[0]>1&&q[1]>1&&q[0]<N-1&&q[1]<N-1;const z=onS?q:streetPt();w.tx=z[0];w.ty=z[1];w.wait=rnd(1.5,4)}}else{const sp=.8*dt;w.gx+=dx/d*Math.min(d,sp);w.gy+=dy/d*Math.min(d,sp);w.mv=true}continue}
  if(w.kind==='staff'){const a=w.a;if(!a)continue;if(w.yaba){// 裏で座りこむ／ときどきいなくなる
    const ph=Math.floor((t+w.seed*7)/9)%4;w.hide=ph===3;w.tx=a.bx;w.ty=a.by;w.sit=true}else{w.sit=false;w.hide=false;if(Math.hypot(w.tx-w.gx,w.ty-w.gy)<.05){w.tx=a.fx+rnd(-.8,.8);w.ty=a.fy+rnd(-.1,.6)}}
   const dx=w.tx-w.gx,dy=w.ty-w.gy,d=Math.hypot(dx,dy);if(d>.02){const sp=(w.yaba?.6:.9)*dt;w.gx+=dx/d*Math.min(d,sp);w.gy+=dy/d*Math.min(d,sp);w.mv=true}else w.mv=false;continue}
@@ -192,6 +195,7 @@ function drawChibi(w,t){if(w.hide)return;const[x,y]=P(w.gx,w.gy,0);const bob=w.m
  let bub=null;if(w.kind==='staff'&&w.yaba)bub=['zzz','…','ふぁ〜'][Math.floor(t/2+w.seed)%3];
  if(w.kind==='staff'&&!w.yaba){const st=S.staff.find(s=>s.pid===w.pid);const b=st&&bOf(st);if(b&&yabaNear(b)&&Math.floor(t/3+w.seed)%2===0)bub='…'}
  if(w.kind==='cust'&&w.mad)bub='💢';
+ if(w.kind==='hero'){X.font='bold 9px sans-serif';X.textAlign='center';X.textBaseline='middle';X.lineWidth=3;X.strokeStyle='rgba(0,0,0,.6)';X.strokeText(w.name,x,y-34-bob);X.fillStyle='#ffe066';X.fillText(w.name,x,y-34-bob);if(w.say>0)bub='♪'}
  if(bub){X.fillStyle='rgba(255,255,255,.92)';X.strokeStyle='#555';X.beginPath();X.roundRect(x-12,y-44,24,14,6);X.fill();X.stroke();X.fillStyle='#333';X.font='bold 10px sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillText(bub,x,y-37)}}
 
 let sel=null,placing=null,T=0,last=performance.now(),showDef=false;
@@ -221,13 +225,14 @@ cv.addEventListener('wheel',e=>{e.preventDefault();cam.z=clamp(cam.z*(e.deltaY<0
 function clampCam(){cam.x=clamp(cam.x,-N*TW*.5,N*TW*.5);cam.y=clamp(cam.y,0,N*TH)}
 function bAt(gx,gy){return S.blds.find(b=>gx>=b.x&&gx<b.x+BD[b.t].s&&gy>=b.y&&gy<b.y+BD[b.t].s)}
 function tapAt(sx,sy){if(placing){const[gx,gy]=s2g(sx,sy);const s=BD[placing.t].s;placing.x=Math.round(gx-s/2);placing.y=Math.round(gy-s/2);updPlaceBtn();return}
+ {const[wx,wy]=s2w(sx,sy);const hw=walkers.find(w=>{if(w.kind!=='hero')return false;const[x,y]=P(w.gx,w.gy,0);return Math.abs(wx-x)<14&&wy>y-34&&wy<y+4});if(hw){const c=typeof NK!=='undefined'&&NK.data&&NK.data[hw.id];hw.say=2.5;sfx('tap');toast(`${hw.name}「${c?c.lines.home:'よろしくね！'}」`,'ok');return}}
  // 建物は高さがあるので、少し上もさがす
  for(const z of[0,12,24,36]){const[gx,gy]=s2g(sx,sy+z*cam.z);const b=bAt(Math.floor(gx),Math.floor(gy));if(b){sfx('tap');selectB(b);return}}selectB(null)}
 function canPlace(t,x,y){const s=BD[t].s;if(x<0||y<0||x+s>N||y+s>N)return false;for(let i=x;i<x+s;i++)for(let j=y;j<y+s;j++){if(isStreet(i,j))return false;if(bAt(i,j))return false}return true}
 
 /* ===== UI ===== */
-function hud(){S.shops=S.blds.filter(b=>BD[b.t].cap&&staffIn(b).length).length;$('hGold').textContent=fmt(S.gold)+'G';{const g=$('hGem');if(g)g.textContent='💎'+(S.gems||0)}$('hGold').classList.toggle('neg',S.gold<0);const y=Math.floor(S.month/12)+1,m=S.month%12+1;$('hMonth').textContent=`${y}年目 ${m}月`;$('hRep').textContent='★'+S.rep.toFixed(1);$('hStaff').textContent=S.staff.length+'人';
- const left=Math.max(0,S.last+S.hourSec-now());$('hNext').textContent=`締めまで ${Math.floor(left/60)}分`;$('bHeist').classList.toggle('lock',!heistOpen());$('bApps').querySelector('.badge').textContent=S.apps.length||'';$('rankV').textContent=villageRank();const rb=$('bHeist').querySelector('.badge');if(rb)rb.textContent=S.raidPend?'!':''}
+function hud(){S.shops=S.blds.filter(b=>BD[b.t].cap).length;$('hGold').textContent=fmt(S.gold)+'G';{const g=$('hGem');if(g)g.textContent='💎'+(S.gems||0)}$('hGold').classList.toggle('neg',S.gold<0);const y=Math.floor(S.month/12)+1,m=S.month%12+1;$('hMonth').textContent=`${y}年目 ${m}月`;$('hRep').textContent='★'+S.rep.toFixed(1);$('hStaff').textContent='仲間'+((S.own||[]).length)+'人';
+ const left=Math.max(0,S.last+S.hourSec-now());$('hNext').textContent=`締めまで ${Math.floor(left/60)}分`;$('bHeist').classList.remove('lock');$('rankV').textContent=villageRank();const rb=$('bHeist').querySelector('.badge');if(rb)rb.textContent=S.raidPend?'!':''}
 function villageRank(){const shops=S.blds.filter(b=>BD[b.t].cap).length;const sc=shops*2+S.rep*2+S.staff.length*.5;return sc>=40?'都':sc>=26?'城下町':sc>=16?'町':'村'}
 function heistOpen(){if(typeof storyOpens==='function')return storyOpens().some(o=>/潜入/.test(o))||S.heists>0;return S.month>=3}
 setInterval(()=>{hud();const r=catchUp();if(r&&r.length)showReport(r[r.length-1],r.length)},1000);
@@ -235,13 +240,12 @@ function selectB(b){sel=b?b.id:null;const pn=$('bpanel');if(!b){pn.style.display
 function rankChip(r){return`<span class="rk" style="background:${RCOL[r]||'#999'}">${r}</span>`}
 function renderPanel(b){const d=BD[b.t],ss=staffIn(b),pn=$('bpanel');
  let h=`<div class="bp-h"><b>${d.icon} ${d.n}</b><button class="x2" id="bpX">✕</button></div><div class="bp-d">${d.desc}</div>`;
- if(d.cap){const rev=bRevenue(b),sal=ss.reduce((a,s)=>a+salaryOf(s),0);h+=`<div class="bp-m">月の見込み：売上 ${fmt(rev)}G − 給料 ${fmt(sal)}G − 維持費 ${fmt(d.up)}G ＝ <b class="${rev-sal-d.up<0?'neg':'pos'}">${fmt(rev-sal-d.up)}G</b>${yabaNear(b)?`<br><span class="neg">となりから黒いモヤが来ています（やる気↓）</span>`:''}</div>`}
+ if(d.cap){const rev=bRevenue(b),sal=0;h+=`<div class="bp-m">月の見込み：売上 ${fmt(rev)}G − 給料 ${fmt(sal)}G − 維持費 ${fmt(d.up)}G ＝ <b class="${rev-sal-d.up<0?'neg':'pos'}">${fmt(rev-sal-d.up)}G</b>${yabaNear(b)?`<br><span class="neg">となりから黒いモヤが来ています（やる気↓）</span>`:''}</div>`}
  if(d.kind==='guard'||d.kind==='gadget'){const I=defInfo();h+=`<div class="bp-m">村の守り：<b>${Math.round(I.d*100)}%</b>（守りの届く範囲 ${Math.round(I.frac*100)}%）${I.yg?'<br><span class="neg">門番がヤバ社員：ほかの守りもゆるんでいます</span>':''}${I.blind.length?`<br><span class="neg">死角：${I.blind.map(x=>BD[x.t].n).join('・')}</span>`:''}</div>`;if(!showDef){showDef=true;updDefBtn()}}
- if(d.slots){h+=`<div class="slots">`;for(let i=0;i<d.slots;i++){const st=ss[i];if(st){const p=P_(st.pid),r=shownRank(st);const ttl=titleOf(st);
+ if(0){h+=`<div class="slots">`;for(let i=0;i<d.slots;i++){const st=ss[i];if(st){const p=P_(st.pid),r=shownRank(st);const ttl=titleOf(st);
    h+=`<div class="slot">${rankChip(r)}<div class="sn"><b>${esc(p.name)}</b> Lv${lvOf(st)}${ttl?` <span class="ttl">${ttl}</span>`:''}<br><small>満足度 ${Math.round(st.mood)}　${st.rev?'':'（ランクは面接の印象）'}</small></div><button class="btn s" data-talk="${p.id}">面談</button><button class="btn s r" data-off="${p.id}">外す</button></div>`}
   else h+=`<div class="slot empty"><span>空き</span><button class="btn s y" data-put="${b.id}">人を置く</button></div>`}h+=`</div>`}
  if(b.t==='training'){const c=trainCost();const bo=partyBonus();h+=`<div class="bp-m">パーティ Lv <b>${S.plv}</b>（攻撃・HP +${Math.round((S.plv-1)*8)}%）<br>村の建物から：攻撃 +${Math.round(bo.atk*100)}%（鍛冶屋）・HP +${Math.round(bo.hp*100)}%（宿屋）<br>素材 ${S.mat||0}こ</div><button class="btn y wide" id="bpTrain">鍛える（${fmt(c.g)}G・素材${c.m}こ）</button>`}
- if(b.t==='tavern')h+=`<button class="btn y wide" id="bpApps">応募者と面接する（${S.apps.length}人）</button>`;
  pn.innerHTML=h;$('bpX').onclick=()=>selectB(null);
  pn.querySelectorAll('[data-put]').forEach(e=>e.onclick=()=>openPut(b));
  pn.querySelectorAll('[data-off]').forEach(e=>e.onclick=()=>{const st=S.staff.find(s=>s.pid===e.dataset.off);st.b=null;save();sfx('tap');renderPanel(b)});
@@ -306,8 +310,8 @@ $('pOk').onclick=()=>{if(!placing||!canPlace(placing.t,placing.x,placing.y)){toa
 $('pNo').onclick=()=>{placing=null;$('placebar').style.display='none'};
 
 // --- 月の報告
-function showReport(r,n){if(!r)return;const rows=r.rows.map(x=>`<tr${x.closed?' class="cl"':''}><td>${x.n}${x.closed?'（休業中）':''}</td><td>${fmt(x.sales)}</td><td>-${fmt(x.sal)}</td><td>-${fmt(x.up)}</td><td class="${x.pr<0?'neg':'pos'}">${x.pr<0?'':'+'}${fmt(x.pr)}</td></tr>`).join('');
- openModal(`📜 ${n>1?`留守のあいだ ${n}か月分 ／ 最新：`:''}${Math.floor((r.m-1)/12)+1}年目 ${(r.m-1)%12+1}月の報告`,`<div class="rtot">合計 <b class="${r.total<0?'neg':'pos'}">${r.total<0?'':'+'}${fmt(r.total)}G</b>　金庫 ${fmt(S.gold)}G　評判 ★${S.rep.toFixed(1)}</div><table class="rt"><tr><th>職場</th><th>売上</th><th>給料</th><th>維持費</th><th>残り</th></tr>${rows}</table>${r.ev.length?`<h4>起きたこと</h4><ul>${r.ev.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}${r.quit.length?`<h4 class="neg">辞めた人</h4><ul>${r.quit.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}${r.lvup.length?`<h4>育った人</h4><ul>${r.lvup.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}${r.rev.length?`<h4>口コミ</h4><ul class="rv">${r.rev.map(v=>`<li><span class="st">${'★'.repeat(v.star)}${'☆'.repeat(5-v.star)}</span> ${esc(v.n)}「${esc(v.t)}」</li>`).join('')}</ul>`:''}`,()=>checkStory())}
+function showReport(r,n){if(!r)return;const rows=r.rows.map(x=>`<tr${x.closed?' class="cl"':''}><td>${x.n}${x.closed?'（休業中）':''}</td><td>${fmt(x.sales)}</td><td>-${fmt(x.up)}</td><td class="${x.pr<0?'neg':'pos'}">${x.pr<0?'':'+'}${fmt(x.pr)}</td></tr>`).join('');
+ openModal(`📜 ${n>1?`留守のあいだ ${n}か月分 ／ 最新：`:''}${Math.floor((r.m-1)/12)+1}年目 ${(r.m-1)%12+1}月の報告`,`<div class="rtot">合計 <b class="${r.total<0?'neg':'pos'}">${r.total<0?'':'+'}${fmt(r.total)}G</b>　金庫 ${fmt(S.gold)}G　評判 ★${S.rep.toFixed(1)}</div><table class="rt"><tr><th>建物</th><th>売上</th><th>維持費</th><th>残り</th></tr>${rows}</table>${r.ev.length?`<h4>起きたこと</h4><ul>${r.ev.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}${r.quit.length?`<h4 class="neg">辞めた人</h4><ul>${r.quit.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}${r.lvup.length?`<h4>育った人</h4><ul>${r.lvup.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`:''}${r.rev.length?`<h4>口コミ</h4><ul class="rv">${r.rev.map(v=>`<li><span class="st">${'★'.repeat(v.star)}${'☆'.repeat(5-v.star)}</span> ${esc(v.n)}「${esc(v.t)}」</li>`).join('')}</ul>`:''}`,()=>checkStory())}
 
 // --- 潜入
 function openHeist(){if(!heistOpen()){toast('物語を進めると解放されます','bad');return}
@@ -323,12 +327,12 @@ function heistResult(res,tm){if(!res)return;if(res.ok)S.heists++;const stars=hSt
  openModal(res.ok?'潜入成功！'+'★'.repeat(stars)+'☆'.repeat(3-stars):'潜入失敗……',`<p class="note">★1 成功／★2 誰も捕まらない／★3 警戒「注意」までで成功${res.hiyari?`　ヒヤリ ${res.hiyari}回`:''}</p><p>持ち帰ったお金：<b>${fmt(res.gold||0)}G</b></p>${got.length?`<p>連れて帰った人：${got.map(esc).join('、')}（面談するまで本当の評価はわかりません）</p>`:''}${(res.caught||[]).length?`<p class="neg">つかまった人は配置が外れ、しばらく元気がありません。</p>`:''}`,()=>checkStory())}
 
 // --- 物語
-function checkStory(){if(typeof storyNext!=='function'||typeof playStory!=='function')return;if(document.getElementById('vn'))return;const id=storyNext();if(id)setTimeout(()=>{if(!document.getElementById('vn')&&$('mod').style.display!=='flex')playStory(id,()=>{S.story.seen[id]=1;save();hud();checkStory()})},500)}
+function checkStory(){return;if(typeof storyNext!=='function'||typeof playStory!=='function')return;if(document.getElementById('vn'))return;const id=storyNext();if(id)setTimeout(()=>{if(!document.getElementById('vn')&&$('mod').style.display!=='flex')playStory(id,()=>{S.story.seen[id]=1;save();hud();checkStory()})},500)}
 
 // --- ボタン
 $('bBuild').onclick=()=>{sfx('tap');openBuild()};$('bStaff').onclick=()=>{sfx('tap');openStaff()};$('bApps').onclick=()=>{sfx('tap');openApps()};
 $('bRep').onclick=()=>{sfx('tap');S.reports[0]?showReport(S.reports[0],1):toast('まだ報告はありません。1か月たつと届きます')};
-$('bStory').onclick=()=>{sfx('tap');if(typeof openStoryList==='function')openStoryList();else toast('物語は準備中です')};$('bHeist').onclick=()=>{sfx('tap');if(typeof Battle!=='undefined'&&Object.keys(JOIN).some(id=>!(S.own||[]).includes(id)&&JOIN[id].ok()))checkJoin();else openBattle()};
+$('bStory').onclick=()=>{sfx('tap');toast('物語は「怪盗団」のお話に書き直し中です')};$('bHeist').onclick=()=>{sfx('tap');if(typeof Battle!=='undefined'&&Object.keys(JOIN).some(id=>!(S.own||[]).includes(id)&&JOIN[id].ok()))checkJoin();else openBattle()};
 // --- 仲間（12/20〜）：加入とパーティ編成
 const JOIN={kotoha:{why:'ねむり森のヌシに勝つ',ok:()=>(S.btl||{}).nushi>0,line:'ことは「あの森の祈りの鈴、あなたたちが守ってくれたんですね。……わたしも、一緒に行かせてください！」'},
  ibuki:{why:'パーティ Lv2 になる',ok:()=>S.plv>=2,line:'いぶき「訓練場、見てたよ。ボクの魔法も試させてよ。……べつに、仲間になりたいとかじゃないけど！」'},
@@ -362,6 +366,6 @@ $('bMenu').onclick=()=>{openModal('設定',`<div class="qb"><button class="btn" 
 // --- 起動
 function boot(){resize();if(!S.blds.length)setupVillage();const[hx,hy]=P(11,11);cam.x=hx;cam.y=hy;cam.z=Math.min(1.2,Math.max(.6,Math.min(W/(N*TW*.75),H/(N*TH*.75))));
  hud();requestAnimationFrame(frame);
- const after=()=>{const r=catchUp();if(r&&r.length)showReport(r[r.length-1],r.length);else checkStory();if(!S.tut){S.tut=1;save();toast('建物をタップすると、人を置いたり面談できます','ok')}};
- if(typeof storyBoot==='function')storyBoot(()=>{save();after()});else after()}
+ const after=()=>{const r=catchUp();if(r&&r.length)showReport(r[r.length-1],r.length);else checkStory();if(!S.tut){S.tut=1;save();toast('⚔️「戦う」で勝つと、お金・素材・💎が手に入ります','ok')}};
+ after()}
 boot();
