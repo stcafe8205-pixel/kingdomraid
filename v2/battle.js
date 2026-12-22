@@ -52,6 +52,7 @@ const STAGES={
  slime:{name:'ぷるぷる大スライム',el:'water',hp:300000,atk:4200,def:1,kind:'slime',bg:'forest',gold:150000,mat:3,party:['yota','junichi','komugi','chika'],diff:'やさしい'},
  nushi:{name:'ねむり森のヌシ',el:'wind',hp:640000,atk:6000,def:1,kind:'beast',bg:'forest',gold:300000,mat:5,party:['yota','junichi','komugi','chika'],diff:'ふつう'},
  golem:{name:'鉄門のゴウラ',el:'earth',hp:620000,atk:5600,def:1,kind:'golem',bg:'night',gold:800000,mat:8,party:['yoiboshi','yota','junichi','komugi'],diff:'怪盗'},
+ fort1:{name:'荒れ砦の主 ゴウラ',el:'earth',hp:560000,atk:5400,def:1,kind:'golem',bg:'night',gold:600000,mat:8,party:['yota','junichi','komugi','chika'],diff:'砦'},
  raid:{name:'荒くれ狼の群れ',el:'dark',hp:520000,atk:5800,def:1,kind:'pack',bg:'village',gold:400000,mat:6,party:['junichi','yota','komugi','chika'],diff:'迎撃'},
  dragon:{name:'灰の飛竜',el:'fire',hp:1000000,atk:6800,def:1.1,kind:'dragon',bg:'ash',gold:1500000,mat:14,party:['junichi','komugi','chika','yota'],diff:'むずかしい',lastStand:1}
 };
@@ -96,6 +97,8 @@ function steal(B,u){const e=B.en;const i=(e.buffs||[]).findIndex(b=>b.k==='atk'|
 function breakAlert(B){const e=B.en;const n=(e.buffs||[]).length;e.buffs=[];B.alert=0;if(e.rage){e.rage=0;e.stun=1;e.cnt=e.cntMax}B.fx.push({k:'banner',t:n?'最強警戒を崩した！':'敵がひるんだ！',c:'#d0b0ff',a:0,life:1.6});shake(B,14)}
 function lunge(u){u.lg=1}
 function applyDefs(){if(B.defApplied)return;B.defApplied=1;const d=B.defs,e=B.en;
+ if(B.start==='ambush'){addBuff(e,'defdn',.3,2);const p=posOf(e);Q(B,.1,()=>B.fx.push({k:'banner',t:'奇襲！ 寝起きのボスに先制！',c:'#8fffb0',a:0,life:1.4,big:1}));Q(B,.5,()=>{const v=Math.round(e.mhp*.12);dealEnemy(B,v,{big:1,crit:1})});Q(B,.3,()=>{})}
+ if(B.start==='alert')Q(B,.1,()=>B.fx.push({k:'banner',t:'見つかっていた！ ボスは最強警戒',c:'#ff7a6a',a:0,life:1.4}));
  if(d.kennel){e.cntMax+=1;e.cnt+=1}
  if(d.gate)B.gateBlock=d.gate;
  if(d.tower){const p=posOf(e);for(let i=0;i<d.tower;i++)Q(B,.35,()=>{const v=Math.round(e.mhp*.05);dealEnemy(B,v,{crit:1});B.fx.push({k:'txt',x:p.x,y:p.y-170,t:'見張り台から先制！',c:'#ffe066',sz:17,a:0,life:1})});Q(B,.2,()=>{})}}
@@ -113,6 +116,9 @@ function open(opts,onEnd){if(B)close();opts=opts||{};const st=STAGES[opts.stage]
  B={defs,defT:0,st,stage:opts.stage||'nushi',kaito,turn:1,phase:'intro',pt:0,q:[],fx:[],ui:[],hs:0,shk:0,dealt:0,auto:!!opts.auto,fast:!!opts.fast,mute:!!opts.mute,alert:0,sel:-1,ouOn:true,
   party:ids.map(id=>{const h=HEROES[id],lv=Math.max(1,opts.lv||1),bo=opts.bonus||{},km=(opts.mul&&opts.mul[id])||1,mh=Math.round(h.hp*(1+.08*(lv-1))*(1+(bo.hp||0))*km),ma=Math.round(h.atk*(1+.08*(lv-1))*(1+(bo.atk||0))*km);return{id,h,name:h.name,hp:mh,mhp:mh,atk:ma,g:kaito&&h.kaito?50:0,alive:true,cd:[0,0],buffs:[],lg:0,hurt:0,seed:Math.random()*9}}),
   en:{name:st.name,el:st.el,hp:st.hp,mhp:st.hp,atk:st.atk,def:st.def,alive:true,buffs:[],cnt:3,cntMax:3,rage:0,stun:0,brk:0,flash:0,kick:0,half:0}};
+ B.start=opts.start||null;B.opts=opts;
+ if(B.start==='alert'&&!kaito){B.alert=3;B.en.buffs.push({k:'atk',v:.4,t:99,alert:1},{k:'def',v:.4,t:99,alert:1});B.en.rage=1;B.en.cntMax=2;B.en.cnt=2}
+ if(B.start==='ambush')B.party.forEach(p=>p.g=Math.max(p.g,50));
  if(kaito){// 予告状 → 最強警戒
   B.alert=3;B.en.buffs.push({k:'atk',v:.5,t:99,alert:1},{k:'def',v:.6,t:99,alert:1});B.en.rage=1;B.en.cntMax=2;B.en.cnt=2}
  cv=document.createElement('canvas');cv.id='battleCv';cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;z-index:99998;touch-action:none;background:#111;display:block;user-select:none;-webkit-user-select:none';
@@ -306,7 +312,7 @@ function drawResult(win){X.fillStyle='rgba(0,0,0,.6)';X.fillRect(0,0,W,H);const 
   txt(`${B.turn}ターン　与えたダメージ ${B.dealt.toLocaleString()}`,W/2,y+106,14,'#fff','center',FONT2);txt(`お金 ${Math.round(B.st.gold*(B.kaito?1.5:1)/10000)}万G　素材 ${Math.round((B.st.mat||0)*(B.kaito?1.5:1))}${B.kaito?'（予告状ボーナス×1.5）':''}`,W/2,y+132,14,'#ffe27a','center',FONT2);
   txt('★1 勝利／★2 8ターン以内／★3 だれも倒れない',W/2,y+156,11,'#ccc','center',FONT2,false)}
  else{txt(B.fled?'にげた…':'全滅……',W/2,y+50,30,'#ffb0b0');txt('スキルで守りを固めてから、必殺技を重ねてみよう',W/2,y+100,14,'#fff','center',FONT2)}
- btn(W/2-150,y+h-56,140,42,'もう一回',()=>{const o={stage:B.stage,kaito:B.kaito,mute:B.mute},f=cb;cb=null;close();open(o,f)},{bg:'#6a5ab0',font:FONT2});
+ btn(W/2-150,y+h-56,140,42,'もう一回',()=>{const o=Object.assign({},B.opts,{auto:B.auto,fast:B.fast}),f=cb;cb=null;close();open(o,f)},{bg:'#6a5ab0',font:FONT2});
  btn(W/2+10,y+h-56,140,42,'村へもどる',finish,{bg:'#3a6ad0',font:FONT2})}
 
 return{open,close,STAGES,HEROES,_s:()=>B}})();
