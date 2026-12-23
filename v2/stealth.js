@@ -182,6 +182,7 @@ function rr(x,y,w,h,r){X.beginPath();X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.
 function txt(s,x,y,size,col,al='center',stroke='rgba(20,14,30,.85)',lw){X.font=`bold ${size}px ${FONT}`;X.textAlign=al||'center';X.textBaseline='middle';if(stroke){X.lineWidth=lw||Math.max(2,size/5);X.strokeStyle=stroke;X.lineJoin='round';X.strokeText(s,x,y)}X.fillStyle=col;X.fillText(s,x,y)}
 
 /* ---------- 小道具 ---------- */
+const SKILLS={stone:{s:'石',n:'石を投げる',d:'石で物音を立て、見張りを呼びよせる'},lockfast:{s:'早開け',n:'早開け',d:'扉・宝箱をすばやく開ける（いつでも）'},arrow:{s:'弓',n:'矢で灯りを消す',d:'はなれた街灯を矢で消す',aim:1},shadow:{s:'影',n:'影渡り',d:'5秒間、見張りから見えなくなる'},bread:{s:'パン',n:'パンで手なずけ',d:'近くの番犬がパンに夢中になる（15秒）'},wind:{s:'風',n:'風の足音消し',d:'8秒間、走っても足音がしない'},mine:{s:'峰打ち',n:'峰打ち',d:'となりの見張りを眠らせる（20秒）'},bell:{s:'鈴',n:'静めの鈴',d:'警戒を1つ下げる'}};
 const JOBS={scout:{n:'下見',c:'#4fc26a'},lock:{n:'鍵師',c:'#e6b43c'},hunter:{n:'引抜',c:'#b07ad8'},decoy:{n:'おとり',c:'#f07f45'}};
 const ALN=['平常','注意','警戒','厳戒'],ALC=['#2f8a56','#b8961c','#d0661c','#d42f2f'];
 const YABA_LINES=['ヘックシ！','えー、まだですか？','おなかすいたなあ…','これ、時給出ます？','あっ、くつひも…','ふぁ〜あ（大あくび）'];
@@ -313,7 +314,8 @@ function open(opts,onEnd){if(G)close(true);opts=opts||{};
  build(map,opts);
  let team=(opts.team&&opts.team.length?opts.team:[{id:'t1',name:'あおい',job:'scout'},{id:'t2',name:'けんた',job:'lock'},{id:'t3',name:'ゆい',job:'hunter'},{id:'t4',name:'そうた',job:'decoy'}]).slice(0,4);
  const HAIR=['#3a2a1a','#7a4a2a','#2a2a3a','#b07a3a','#5a3a5a','#1a1a1a'];
- G.team=team.map((t,i)=>{const s=map.start[i%map.start.length];return{id:t.id!=null?t.id:'m'+i,name:t.name||('メンバー'+(i+1)),job:JOBS[t.job]?t.job:'scout',yaba:!!t.yaba,x:s[0]+.5,y:s[1]+.5,path:[],run:false,still:1,hidden:false,moving:false,st:'on',gold:0,rec:[],task:null,dir:0,want:0,anim:Math.random()*5,stepT:0,left:false,yt:rnd(14,24),bubble:null,hair:HAIR[i%HAIR.length],ct:0}});
+ G.team=team.map((t,i)=>{const s=map.start[i%map.start.length];return{id:t.id!=null?t.id:'m'+i,name:t.name||('メンバー'+(i+1)),job:JOBS[t.job]?t.job:'scout',yaba:!!t.yaba,x:s[0]+.5,y:s[1]+.5,path:[],run:false,still:1,hidden:false,moving:false,st:'on',gold:0,rec:[],task:null,dir:0,want:0,anim:Math.random()*5,stepT:0,left:false,yt:rnd(14,24),bubble:null,hair:HAIR[i%HAIR.length],ct:0,sk:SKILLS[t.sk]?t.sk:null,skN:SKILLS[t.sk]?(t.sk==='stone'?0:1)+(t.lead?1:0):0,lead:!!t.lead,inv:0,quiet:0}});
+ G.stones+=G.team.filter(m=>m.sk==='stone'&&m.lead).length;
  G.sel=0;
  G.hasScout=G.team.some(m=>m.job==='scout');G.skew=G.hasScout&&G.team.some(m=>m.yaba);
  // 見張り
@@ -381,6 +383,7 @@ function onTap(x,y){
  if(G.phase!=='play')return;
  const m=G.team[G.sel];if(!m||m.st!=='on')return;
  let[gx,gy]=s2g(x,y);
+ if(G.aim==='arrow'){shootLamp(m,gx,gy);G.aim=false;return}
  if(G.aim){throwStone(m,gx,gy);G.aim=false;return}
  const now=performance.now(),dbl=lastTap&&now-lastTap.t<340&&Math.hypot(x-lastTap.x,y-lastTap.y)<44;
  lastTap=dbl?null:{t:now,x,y};
@@ -406,6 +409,22 @@ function onHold(x,y){const m=G.team[G.sel];if(!m||m.st!=='on')return;const o=pic
 function need(kind,m){const L=m.job==='lock';return kind==='door'?(L?1.4:5):kind==='safe'?(L?2.6:7):kind==='lamp'?1.1:kind==='crystal'?1.5:kind==='emp'?4.2:1}
 function throwStone(m,gx,gy){if(G.stones<=0)return;let dx=gx-m.x,dy=gy-m.y,d=Math.hypot(dx,dy);if(d<.5)return;if(d>7){gx=m.x+dx/d*7;gy=m.y+dy/d*7;d=7}
  G.stones--;G.stonesF.push({x0:m.x,y0:m.y,x1:gx,y1:gy,t:0,T:.35+d*.06});snd('whoosh');m.want=Math.atan2(dy,dx);banner('石を投げた！ あと'+G.stones+'個',1.4)}
+
+function shootLamp(m,gx,gy){let best=null,bd=2.2;for(const l of G.lights){if(l.kind!=='lamp'||!l.on)continue;const d=dist(l.x,l.y,gx,gy);if(d<bd){bd=d;best=l}}
+ if(!best){banner('街灯をねらってタップしてね',1.6);return}if(dist(m.x,m.y,best.x,best.y)>8.5){banner('遠すぎて届かない（8マスまで）',1.6);return}
+ m.skN--;best.on=false;calcLight();snd('whoosh');setTimeout(()=>G&&snd('off'),250);m.want=Math.atan2(best.y-m.y,best.x-m.x);floatT(best.x,best.y,'ヒュッ…ふっ','#cfd8ff',40);banner(m.name+' が矢で灯りを消した',1.8,'#d8ffd0')}
+function useSkill(m){const k=m.sk,S=SKILLS[k];if(!S)return;if(k==='stone'){if(G.stones<=0){banner('もう石がない',1.5);return}G.aim=G.aim?false:true;snd('tap');return}
+ if(k==='lockfast'){banner(m.name+'：'+S.d,1.8);return}
+ if(m.skN<=0){banner('もう使えない',1.5);return}
+ if((k==='shadow'&&m.inv>0)||(k==='wind'&&m.quiet>0)){banner('まだ効いている',1.2);return}
+ if(S.aim){G.aim=G.aim==='arrow'?false:'arrow';snd('tap');return}
+ if(k==='shadow'){m.skN--;m.inv=5;snd('whoosh');floatT(m.x,m.y,'影渡り','#c8b0ff',36);banner(m.name+' が影にとけた（5秒）',1.8,'#d8c8ff');for(const g of G.guards)if(g.tgt===m&&g.st!=='chase'){g.meter=0}}
+ else if(k==='wind'){m.skN--;m.quiet=8;snd('whoosh');floatT(m.x,m.y,'そよ…','#b0ffe0',36);banner('8秒間、走っても足音がしない',1.8,'#c8ffe8')}
+ else if(k==='bread'){const ds=G.guards.filter(g=>g.kind==='dog'&&g.st!=='chase'&&dist(g.x,g.y,m.x,m.y)<5);if(!ds.length){banner('近くに番犬がいない（5マス以内）',1.6);return}m.skN--;
+  ds.forEach(g=>{g.st='patrol';g.meter=0;g.ys='sleep';g.yd=15;g.path=[];say(g,'もぐもぐ♪',2.5)});snd('ok');banner('番犬がパンに夢中！（15秒）',1.8,'#ffe8b0')}
+ else if(k==='mine'){let g=null,bd=1.7;for(const o of G.guards){if(o.kind!=='guard'||o.st==='chase'||o.ys==='sleep')continue;const d=dist(o.x,o.y,m.x,m.y);if(d<bd){bd=d;g=o}}
+  if(!g){banner('となりに見張りがいない（追われている時は使えない）',1.8);return}m.skN--;g.st='patrol';g.meter=0;g.tgt=null;g.ys='sleep';g.yd=20;g.path=[];say(g,'きゅう…',2.4);snd('caught');floatT(g.x,g.y,'峰打ち！','#ffe27a',40);banner('見張りが眠った（20秒）',1.8,'#ffe8b0')}
+ else if(k==='bell'){if(G.alert<=0){banner('今は警戒していない',1.5);return}m.skN--;G.acc=0;G.calm=0;for(const g of G.guards)if(g.st!=='chase')g.meter=0;setAlert(G.alert-1,true);if(G.alert<3&&!G.closed)G.cd=null;snd('ok');floatT(m.x,m.y,'りん…','#fff6c0',40);banner('鈴の音で、見張りが落ち着いた',2,'#fff2b0')}}
 
 /* ===== 更新 ===== */
 function banner(t,s=2.2,c){G.banner={t,s,T:s,c:c||'#fff'}}
@@ -464,7 +483,8 @@ function updMember(m,dt){if(m.st!=='on')return;
     if(o.prog>=need(o.kind,m))complete(m,o)}
    else{const st=standNear(o.cx!=null?o.cx:Math.floor(o.x),o.cy!=null?o.cy:Math.floor(o.y),m);if(st)m.path=pathTo(m,st[0],st[1]);if(!st||!m.path.length){m.task=null;banner('そこには近づけない',1.6)}}}}
  const spd=m.run?3.5:1.55,mv=follow(m,spd,dt);m.moving=mv;
- if(mv){m.still=0;m.stepT-=dt;if(m.run&&m.stepT<=0){m.stepT=.33;snd('step');emit(m.x,m.y,4.2,'run')}}
+ if(m.inv>0)m.inv-=dt;if(m.quiet>0)m.quiet-=dt;
+ if(mv){m.still=0;m.stepT-=dt;if(m.run&&!(m.quiet>0)&&m.stepT<=0){m.stepT=.33;snd('step');emit(m.x,m.y,4.2,'run')}}
  else{m.still+=dt;if(m.run)m.run=false}
  m.dir=turn(m.dir,m.want,dt*10);
  const hk=hideKind(m.x,m.y);m.hidden=hk===1?!m.run:(hk===2||hk===3)?m.still>.3:false;
@@ -536,10 +556,11 @@ function seeRate(g,m){const dx=m.x-g.x,dy=m.y-g.y,d=Math.hypot(dx,dy);let r=0;
  if(d>R)return r;
  const off=Math.abs(angN(Math.atan2(dy,dx)-g.dir));if(off>F&&d>.8)return r;const side=off>F*.6&&d>.8?.5:1;// 視界のはし（目のすみ）は気づくのが半分の速さ
  if(m.hidden&&d>1.3)return r;
+ if(m.inv>0&&d>.7)return r;
  if(!los(g.x,g.y,m.x,m.y))return r;
- const L=Math.max(lightAt(m.x,m.y),g.kind==='guard'?(1-d/1.9)*.7:0),eff=R*(m.run?1:(.42+.58*L));
+ const run=m.run&&!(m.quiet>0);const L=Math.max(lightAt(m.x,m.y),g.kind==='guard'?(1-d/1.9)*.7:0),eff=R*(run?1:(.42+.58*L));
  if(d>eff)return r;
- let k=(.55+1.6*(1-d/eff))*(.45+L)*(m.run?2.1:m.moving?1:.55)*side*G.tune.see;if(g.yaba)k*=.7;
+ let k=(.55+1.6*(1-d/eff))*(.45+L)*(run?2.1:m.moving?1:.55)*side*G.tune.see;if(g.yaba)k*=.7;
  return Math.max(r,k)}
 function detect(dt){const act=G.team.filter(m=>m.st==='on');
  for(const g of G.guards){if(g.st==='caught')continue;let best=0,bm=null;
@@ -748,7 +769,8 @@ function render(){const c=G.ec=ecam();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fill
 function trapDraw(x,y,sp){const[a,b]=[P(x+.15,y+.5,0),P(x+.85,y+.5,0)];X.strokeStyle=sp?'rgba(255,120,120,.9)':'rgba(255,230,160,.95)';X.lineWidth=1.5;X.beginPath();X.moveTo(a[0],a[1]-6);X.lineTo(b[0],b[1]-6);X.stroke();
  for(const p of[a,b]){X.fillStyle='#6a4a2a';X.fillRect(p[0]-1.5,p[1]-10,3,10)}for(let i=1;i<4;i++){const q=P(x+.15+.7*i/4,y+.5,0);X.fillStyle=sp?'#c55':'#d8b070';X.strokeStyle=OL;X.lineWidth=.8;X.fillRect(q[0]-2,q[1]-6,4,6);X.strokeRect(q[0]-2,q[1]-6,4,6)}
  if(!sp){const[px,py]=P(x+.5,y+.5);X.strokeStyle='rgba(255,200,80,'+(.4+.3*Math.sin(G.t*4))+')';X.lineWidth=1.5;X.beginPath();X.ellipse(px,py,22,11,0,0,7);X.stroke()}}
-function memberDraw(m){const J=JOBS[m.job];if(m.hidden&&hideKind(m.x,m.y)===2)return;
+function memberDraw(m){if(m.inv>0){X.save();X.globalAlpha=.35+.15*Math.sin(G.t*10);memberDraw0(m);X.restore();return}memberDraw0(m)}
+function memberDraw0(m){const J=JOBS[m.job];if(m.hidden&&hideKind(m.x,m.y)===2)return;
  chibi(m.x,m.y,{body:J.c,hair:m.hair,hat:'hood',hood:sh(J.c,-.35),dir:m.dir,mv:m.moving,anim:m.anim,run:m.run,crouch:!m.moving&&m.still>.25,alpha:m.hidden?.55:1})}
 function memberMark(m){const sel=G.team[G.sel]===m,J=JOBS[m.job],[px,py]=P(m.x,m.y);
  if(!(m.hidden&&hideKind(m.x,m.y)===2)){X.save();X.globalAlpha=sel?.3:.2;const cr=!m.moving&&m.still>.25;X.fillStyle=J.c;X.beginPath();X.ellipse(px,py-12*(cr?.72:1),9,10*(cr?.72:1),0,0,7);X.fill();X.beginPath();X.arc(px,py-(cr?22:28),9,0,7);X.fill();X.restore()}
@@ -828,8 +850,8 @@ function hud(){G.ui=[];const lv=G.alert;
   // 顔
   const cx=x+sz/2,cy=y+sz/2+3;X.fillStyle='#f6d2ae';X.strokeStyle=OL;X.lineWidth=1.3;X.beginPath();X.arc(cx,cy,14,0,7);X.fill();X.stroke();X.fillStyle=sh(J.c,-.3);X.beginPath();X.arc(cx,cy-2,15.5,Math.PI,0);X.lineTo(cx+15,cy+2);X.lineTo(cx-15,cy+2);X.closePath();X.fill();X.stroke();
   X.fillStyle='#2a1a1a';X.beginPath();X.arc(cx-5,cy+5,1.8,0,7);X.arc(cx+5,cy+5,1.8,0,7);X.fill();
-  X.fillStyle=J.c;rr(x+4,y+sz-8,sz-8,16,8);X.fill();txt(J.n,x+sz/2,y+sz,10,'#1a1a1a',null,null);if(m.yaba&&m.rev!==false){X.fillStyle='#d23a5a';rr(x-6,y-2,26,14,7);X.fill();txt('ヤバ',x+7,y+5,9,'#fff',null,null)}
-  txt(m.name.slice(0,5),x+sz/2,y-7,10,'#fff');
+  X.fillStyle=J.c;rr(x+4,y+sz-8,sz-8,16,8);X.fill();txt(m.sk?SKILLS[m.sk].s:J.n,x+sz/2,y+sz,10,'#1a1a1a',null,null);if(m.yaba&&m.rev!==false){X.fillStyle='#d23a5a';rr(x-6,y-2,26,14,7);X.fill();txt('ヤバ',x+7,y+5,9,'#fff',null,null)}
+  txt((m.lead?'👑':'')+m.name.slice(0,5),x+sz/2,y-7,10,m.lead?'#ffe27a':'#fff');
   if(m.st==='caught'){X.fillStyle='rgba(0,0,0,.6)';X.beginPath();X.arc(x+sz/2,y+sz/2,sz/2,0,7);X.fill();txt('×',x+sz/2,y+sz/2,34,'#ff5a5a')}
   else if(m.st==='boss'){X.fillStyle='rgba(60,40,0,.6)';X.beginPath();X.arc(x+sz/2,y+sz/2,sz/2,0,7);X.fill();txt('到着',x+sz/2,y+sz/2,14,'#ffe27a')}
   else if(m.st==='esc'){X.fillStyle='rgba(0,40,10,.6)';X.beginPath();X.arc(x+sz/2,y+sz/2,sz/2,0,7);X.fill();txt('脱出',x+sz/2,y+sz/2,14,'#8fffb0')}
@@ -838,13 +860,14 @@ function hud(){G.ui=[];const lv=G.alert;
   G.ui.push({x,y:y-10,w:sz,h:sz+20,fn:()=>{if(m.st!=='on')return;const now=performance.now();if(G.sel===i&&G.lastFace&&now-G.lastFace<400){lookAt(m.x,m.y)}G.lastFace=now;G.sel=i;G.followT=99;G.aim=false;snd('tap')}})});
  // おとり：石
  const m=G.team[G.sel];
- if(G.phase==='play'&&m&&m.st==='on'&&m.job==='decoy'){btn(W-128,H-58,116,44,G.aim?'投げる場所をタップ':'石を投げる ×'+G.stones,()=>{if(G.stones<=0){banner('もう石がない',1.5);return}G.aim=!G.aim;snd('tap')},{bg:G.aim?'rgba(240,127,69,.95)':'rgba(60,40,30,.85)',st:'#f07f45',size:G.aim?12:14})}
- if(G.aim)txt('7マス以内の場所をタップして石を投げる',W/2,H-90,14,'#ffd0a0');
+ if(G.phase==='play'&&m&&m.st==='on'&&m.sk&&m.sk!=='stone'){const K=SKILLS[m.sk],on=G.aim==='arrow',pas=m.sk==='lockfast',lb=on?'灯りをタップ':pas?K.n+'（いつでも）':K.n+' ×'+m.skN;btn(W-150,H-58,138,44,lb,()=>useSkill(m),{bg:on?'rgba(90,200,120,.95)':pas||m.skN<=0?'rgba(50,50,60,.8)':'rgba(40,60,110,.9)',st:'#9fc0ff',size:lb.length>9?11:13})}
+ else if(G.phase==='play'&&m&&m.st==='on'&&(m.sk==='stone'||(!m.sk&&m.job==='decoy'))){btn(W-128,H-58,116,44,G.aim?'投げる場所をタップ':'石を投げる ×'+G.stones,()=>{if(G.stones<=0){banner('もう石がない',1.5);return}G.aim=!G.aim;snd('tap')},{bg:G.aim?'rgba(240,127,69,.95)':'rgba(60,40,30,.85)',st:'#f07f45',size:G.aim?12:14})}
+ if(G.aim==='arrow')txt('消したい街灯をタップ（8マス以内）',W/2,H-90,14,'#c8ffd0');else if(G.aim)txt('7マス以内の場所をタップして石を投げる',W/2,H-90,14,'#ffd0a0');
  // 帯メッセージ
  if(G.banner){const b=G.banner,a=clamp(b.s*3,0,1);X.globalAlpha=a;X.font=`bold 15px ${FONT}`;const w=Math.min(W-40,X.measureText(b.t).width+30),y=G.cd!=null&&G.alert===3?84:56;X.fillStyle='rgba(10,12,30,.78)';rr(W/2-w/2,y,w,28,14);X.fill();txt(b.t,W/2,y+14,15,b.c,null,null);X.globalAlpha=1}}
 function introDraw(){X.fillStyle='rgba(6,8,24,.78)';X.fillRect(0,0,W,H);const m=G.map;
  txt(m.corp+'に潜入（'+m.name+'・'+m.diff+'）',W/2,40,22,'#ffe9b0');txt(m.goal==='boss'?'奥の「ボスの間」をめざそう。だれにも見つからずに着けば奇襲できる！（宝箱は負けても持ち帰れる）':'金庫のお金を持って、入ってきた出口へもどろう。見つからないように！',W/2,70,14,'#dfe6ff',null,null);
- const rows=[['タップ','忍び足で移動（静か・おそい）'],['ダブルタップ','走る（速いが足音が見張りに聞こえる）'],['長押し',m.goal==='boss'?'宝箱・扉を開ける／明かりを消す':'扉・金庫を開ける／明かりを消す／話す'],['顔アイコン','操作するキャラを切り替え'],['止まる','身を低くする。草むら・樽・建物の影に隠れられる']];
+ const rows=[['タップ','忍び足で移動（静か・おそい）'],['ダブルタップ','走る（速いが足音が見張りに聞こえる）'],['長押し',m.goal==='boss'?'宝箱・扉を開ける／明かりを消す':'扉・金庫を開ける／明かりを消す／話す'],['顔アイコン','操作するキャラを切り替え'],['右下ボタン','仲間ごとの得意技（リーダー👑は1回多い）'],['止まる','身を低くする。草むら・樽・建物の影に隠れられる']];
  rows.forEach((r,i)=>{const y=108+i*40;X.fillStyle='rgba(255,255,255,.1)';rr(W/2-260,y-15,520,32,10);X.fill();txt(r[0],W/2-170,y+1,16,'#ffd27a',null,null);txt(r[1],W/2-80,y+1,15,'#fff','left',null)});
  const st=['見張りの「？」がたまると「！」で警戒が上がる。暗いところは見つかりにくい'];txt(st[0],W/2,H-50,13,'#c8d0ff',null,null);
  txt('タップでスタート',W/2,H-22,16,'rgba(255,255,255,'+(.6+.4*Math.sin(G.t*4))+')',null,null)}
@@ -875,7 +898,8 @@ const _debug={get G(){return G},
  alert(n){setAlert(n)},
  move(i,x,y,run){const m=G.team[i];if(m&&m.st==='on')moveMember(m,x,y,run)},
  freeze(on){G.frozen=!!on},
- end(){retreat()}};
+ end(){retreat()},
+ skill(i,x,y){G.sel=i;const m=G.team[i];useSkill(m);if(G.aim==='arrow'&&x!=null){shootLamp(m,x,y);G.aim=false}}};
 
 return{open,close:()=>close(true),maps:MAPS,_debug,
  get running(){return!!G}};

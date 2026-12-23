@@ -344,9 +344,9 @@ function elN(e){return{fire:'火',water:'水',earth:'土',wind:'風',light:'光'
 function myParty(){const own=S.own||[];let p=(S.party||[]).filter(id=>own.includes(id));if(!p.length)p=own.slice(0,4);return p.slice(0,4)}
 function openParty(back){const H=Battle.HEROES,own=S.own||[];let sel=myParty();
  const draw=()=>{const ids=Object.keys(H);const pairOn=id=>sel.includes(id)&&sel.includes(H[id].pair);
-  openModal('👥 パーティ（4人まで）',`<div class="note">タップで入れる・外す。<b>相棒どうし</b>を一緒に入れて同じターンに必殺技を重ねると「相棒つなぎ」で追加ダメージが大きくなる。${own.includes('yoiboshi')?'怪盗の予告状バトルでは、ヨイボシが必ず入る。':''}</div>
+  openModal('👥 パーティ（4人まで）',`<div class="note">タップで入れる・外す。<b>最初に入れた人がリーダー👑</b>（潜入で得意技が1回多く使える）。<b>相棒どうし</b>を一緒に入れて同じターンに必殺技を重ねると「相棒つなぎ」で追加ダメージが大きくなる。${own.includes('yoiboshi')?'怪盗の予告状バトルでは、ヨイボシが必ず入る。':''}</div>
   <div class="qb">${ids.map(id=>{const h=H[id],has=own.includes(id),on=sel.includes(id);if(!has){const j=JOIN[id];return`<button class="btn dis" data-lockc="${id}">？？？<br><small>${j?'🔒 '+j.why:'まだ会っていない'}</small></button>`}
-   return`<button class="btn ${on?'y':''}" data-c="${id}">${on?'✔ ':''}${h.name}<small style="margin-left:4px">${h.rar}</small><br><small>${h.role}・${elN(h.el)}${pairOn(id)?'　💞相棒':''}</small></button>`}).join('')}</div>
+   return`<button class="btn ${on?'y':''}" data-c="${id}">${sel[0]===id?'👑 ':on?'✔ ':''}${h.name}<small style="margin-left:4px">${h.rar}</small><br><small>${h.role}・${elN(h.el)}${pairOn(id)?'　💞相棒':''}</small><br><small>🕶 ${(SSK[id]||['','—'])[1]}</small></button>`}).join('')}</div>
   <div class="qb"><button class="btn wide" id="ptyOk">これで決定（${sel.length}/4）</button></div>`);
   $('mB').querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{const id=e.dataset.c;if(sel.includes(id))sel=sel.filter(x=>x!==id);else if(sel.length<4)sel.push(id);else{toast('4人までです。だれかを外してね','bad');return}sfx('tap');draw()});
   $('mB').querySelectorAll('[data-lockc]').forEach(e=>e.onclick=()=>{const j=JOIN[e.dataset.lockc];toast(j?`条件：${j.why}`:'まだ会っていない','bad')});
@@ -359,9 +359,10 @@ function openBattle(){if(typeof Battle==='undefined'){toast('戦闘は準備中�
  $('mB').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{if(e.dataset.lock){toast(`パーティ Lv${e.dataset.lock}から。訓練場で鍛えよう`,'bad');return}const k=e.dataset.b;closeModal();Battle.open({stage:k,kaito:k==='golem',party:myParty(),mul:typeof nkMul==='function'?nkMul():null,mute:!S.sound,lv:S.plv,bonus:partyBonus(),defs:k==='raid'?raidDefs():null},r=>{if(!r)return;if(r.win){if(k==='raid'){S.raidPend=null;S.raidWins=(S.raidWins||0)+1}S.gold+=r.gold;S.mat=(S.mat||0)+(r.mat||0);if(typeof nakamaWin==='function'){const pp=myParty();if(k==='golem'&&!pp.includes('yoiboshi'))pp.unshift('yoiboshi');nakamaWin(r,pp.slice(0,4),k)}bt[k]=Math.max(bt[k]||0,r.stars||1);save();hud();toast(`勝利！ ${fmt(r.gold)}G と 素材${r.mat}こ を手に入れた`,'ok');if(!S.blds.some(b=>b.t==='training'))setTimeout(()=>toast('素材は「訓練場」を建てると使えます','ok'),1500);setTimeout(checkJoin,900)}})});
  $('bParty').onclick=()=>{closeModal();openParty(1)};if($('bGacha')){$('bGacha').onclick=openGacha;$('bZukan').onclick=openZukan}$('bFort').onclick=()=>{closeModal();openFort()}}
 // --- 12/23 潜入→ボス戦（怪盗団の形）
-const SJOB={yota:'decoy',junichi:'lock',komugi:'decoy',chika:'scout',yoiboshi:'lock',soji:'lock',kotoha:'scout',ibuki:'decoy'};
+const SJOB={yota:'decoy',junichi:'lock',komugi:'scout',chika:'scout',yoiboshi:'lock',soji:'scout',kotoha:'scout',ibuki:'scout'};
+const SSK={yota:['stone','石を投げる'],junichi:['lockfast','早開け'],komugi:['bread','パンで番犬を手なずける'],chika:['arrow','矢で灯りを消す'],yoiboshi:['shadow','影渡り（姿を消す）'],soji:['mine','峰打ち（見張りを眠らせる）'],kotoha:['bell','静めの鈴（警戒を下げる）'],ibuki:['wind','風の足音消し']};
 function openFort(){if(typeof Stealth==='undefined'||typeof Battle==='undefined'){toast('準備中です','bad');return}const pt=myParty(),H=Battle.HEROES;
- const team=pt.map(id=>({id,name:H[id].name,job:SJOB[id]||'scout'}));
+ const team=pt.map((id,i)=>({id,name:H[id].name,job:SJOB[id]||'scout',sk:(SSK[id]||[])[0],lead:i===0}));
  Stealth.open({mapId:'fort1',team},res=>{if(!res)return;if(res.gold>0){S.gold+=res.gold;save();hud()}
   if(!res.ok||!res.boss||!res.boss.length){toast(res.gold>0?`宝箱 ${fmt(res.gold)}G は持ち帰った。ボスの間には着けなかった…`:'ボスの間に着けなかった…','bad');return}
   const k='fort1',bt=S.btl||(S.btl={});
