@@ -306,7 +306,7 @@ function vib(p){if(G&&G.touched&&!G.mute&&navigator.vibrate){try{navigator.vibra
 
 /* ===== はじめる ===== */
 function open(opts,onEnd){if(G)close(true);opts=opts||{};
- const map=MAPS.find(m=>m.id===opts.mapId)||MAPS[typeof opts.mapId==='number'?opts.mapId:0]||MAPS[0];
+ const map=(opts.map&&opts.map.grid?opts.map:null)||MAPS.find(m=>m.id===opts.mapId)||MAPS[typeof opts.mapId==='number'?opts.mapId:0]||MAPS[0];
  onEndCb=onEnd||null;
  G={map,t:0,phase:'intro',phaseT:0,alert:clamp(opts.startAlert|0,0,3),acc:0,calm:0,cd:null,dawn:map.dawn||180,slow:0,bang:null,kick:0,banner:null,floats:[],rings:[],stonesF:[],win:[],
   touched:false,mute:false,retreatT:-99,hb:0,hbPulse:0,riseT:0,lastMeter:0,followT:99,aim:false,closed:false,overT:0,res:null,ui:[],reinfN:0,yabaGate:!!((opts.gate&&opts.gate.yaba)||map.yabaGate)};
@@ -453,6 +453,7 @@ function update(dt){G.t+=dt;
  G.dawn-=dt;if(G.dawn<=0&&!G.dawned){G.dawned=true;banner('夜が明けてきた！ 見張りが本気になった',3,'#ffd0a0');setAlert(3)}
  if(G.cd!=null&&!G.closed){G.cd-=dt;if(G.cd<=0){closeExits()}}
  for(const m of G.team)updMember(m,dt);
+ rescueTick(dt);
  if(!G.frozen)for(const g of G.guards)updGuard(g,dt);
  for(const c of G.crystals)updCrystal(c,dt);
  detect(dt);
@@ -472,6 +473,11 @@ function animIdle(dt){for(const f of G.floats){f.a+=dt}G.floats=G.floats.filter(
  if(G.mark)G.mark.t+=dt;
  for(const c of G.crystals)c.t+=dt}
 
+function rescueTick(dt){if(G.closed)return;for(const c of G.team){if(c.st!=='caught'||c.saved){continue}
+ const h=G.team.find(m=>m.st==='on'&&!m.moving&&dist(m.x,m.y,c.x,c.y)<1.1);
+ const watched=G.guards.some(g=>g.st!=='caught'&&g.ys!=='sleep'&&dist(g.x,g.y,c.x,c.y)<1.6);
+ if(h&&!watched){c.resc=(c.resc||0)+dt;if(c.resc>=2){c.st='on';c.saved=true;c.resc=0;c.path=[];c.task=null;c.still=1;floatT(c.x,c.y,'助けた！','#8fffb0',40);snd('ok');banner(h.name+' が '+c.name+' の縄をほどいた！（助けられるのは1回だけ）',2.4,'#c8ffd0')}}
+ else if(c.resc)c.resc=Math.max(0,c.resc-dt)}}
 function updMember(m,dt){if(m.st!=='on')return;
  const t=m.task;m.working=false;
  if(t){const o=t.o,ox=o.cx!=null?o.cx+.5:(o.kind==='emp'?o.x:Math.floor(o.x)+.5),oy=o.cy!=null?o.cy+.5:(o.kind==='emp'?o.y:Math.floor(o.y)+.5);
@@ -738,6 +744,7 @@ function render(){const c=G.ec=ecam();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fill
  G.win=[];G.lan=[];G.labels=[];G.heads=[];
  const L=G.stat.slice();
  for(const m of G.team)if(m.st==='on')L.push({k:m.x+m.y,f:()=>memberDraw(m)});
+ for(const m of G.team)if(m.st==='caught'&&!m.saved&&!G.closed)L.push({k:m.x+m.y,f:()=>{const J=JOBS[m.job];chibi(m.x,m.y,{body:J.c,hair:m.hair,hat:'hood',hood:sh(J.c,-.35),dir:m.dir,mv:false,anim:0,run:false,crouch:true,alpha:.8});const[px,py]=P(m.x,m.y);txt(m.resc?'ほどいている… '+Math.ceil((2-m.resc)*10)/10+'秒':'縄でしばられた（そばで止まると助ける）',px,py-38,10,m.resc?'#8fffb0':'#ffc0c0')}});
  for(const g of G.guards)L.push({k:g.x+g.y,f:()=>{const h=g.kind==='dog'?dogDraw(g):chibi(g.x,g.y,{body:'#3d5a8a',belt:'#2a2a3a',hair:'#3a2a1a',hat:'guard',lantern:true,dir:g.dir,mv:g.mv,anim:g.anim,run:g.st==='chase',crouch:g.ys==='sleep'});G.heads.push({e:g,h})}});
  for(const e of G.emps)if(e.st!=='gone')L.push({k:e.x+e.y,f:()=>{const h=chibi(e.x,e.y,{body:'#e8a0a0',apron:'#fff4e0',hair:'#5a3a2a',dir:e.dir,mv:e.path.length>0,anim:e.anim});G.heads.push({e,h})}});
  L.sort((a,b)=>a.k-b.k);for(const o of L)o.f();

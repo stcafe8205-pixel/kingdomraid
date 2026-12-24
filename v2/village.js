@@ -355,9 +355,39 @@ function openParty(back){const H=Battle.HEROES,own=S.own||[];let sel=myParty();
 // --- 戦う（12/16〜 新しい主役）
 function openBattle(){if(typeof Battle==='undefined'){toast('戦闘は準備中です','bad');return}const bt=S.btl||(S.btl={});const st=k=>'★'.repeat(bt[k]||0)+'☆'.repeat(3-(bt[k]||0));const bo=partyBonus();
  const L=[...(S.raidPend?[['raid','r',1]]:[]),['slime','y',1],['nushi','y',1],['golem','r',2],['dragon','r',4]];
- openModal('⚔️ 戦う（試作）',`<div class="note">パーティ Lv ${S.plv}（攻撃・HP +${Math.round((S.plv-1)*8)}%${bo.atk?`、鍛冶屋 攻撃+${Math.round(bo.atk*100)}%`:''}${bo.hp?`、宿屋 HP+${Math.round(bo.hp*100)}%`:''}）　素材 ${S.mat||0}こ<br>勝つとお金と素材。素材は村の「訓練場」でパーティを鍛えるのに使う。</div><div class="qb"><button class="btn s" id="bParty">👥 パーティ：${myParty().map(id=>Battle.HEROES[id].name).join('・')}</button>${typeof openGacha==='function'?'<button class="btn s y" id="bGacha">🌟 仲間募集</button><button class="btn s" id="bZukan">📘 図鑑</button>':''}</div><div class="qb">${L.map(([k,c,need])=>{const d=Battle.STAGES[k];if(!d)return'';const lock=S.plv<need;return`<button class="btn ${lock?'':c}" data-b="${k}" ${lock?'data-lock="'+need+'"':''}>${d.name}（${d.diff}）<br><small>${lock?`🔒 パーティ Lv${need}から`:st(k)+'　素材'+d.mat}</small></button>`}).join('')}</div><div class="qb"><button class="btn r" id="bFort">🏰 荒れ砦に忍びこむ（潜入→ボス戦）<br><small>${(S.btl||{}).fort1?'★'.repeat(S.btl.fort1)+'☆'.repeat(3-S.btl.fort1):'見つからずに着けば奇襲'}</small></button></div>`);
+ openModal('⚔️ 戦う（試作）',`<div class="note">パーティ Lv ${S.plv}（攻撃・HP +${Math.round((S.plv-1)*8)}%${bo.atk?`、鍛冶屋 攻撃+${Math.round(bo.atk*100)}%`:''}${bo.hp?`、宿屋 HP+${Math.round(bo.hp*100)}%`:''}）　素材 ${S.mat||0}こ<br>勝つとお金と素材。素材は村の「訓練場」でパーティを鍛えるのに使う。</div><div class="qb"><button class="btn s" id="bParty">👥 パーティ：${myParty().map(id=>Battle.HEROES[id].name).join('・')}</button>${typeof openGacha==='function'?'<button class="btn s y" id="bGacha">🌟 仲間募集</button><button class="btn s" id="bZukan">📘 図鑑</button>':''}</div><div class="qb">${L.map(([k,c,need])=>{const d=Battle.STAGES[k];if(!d)return'';const lock=S.plv<need;return`<button class="btn ${lock?'':c}" data-b="${k}" ${lock?'data-lock="'+need+'"':''}>${d.name}（${d.diff}）<br><small>${lock?`🔒 パーティ Lv${need}から`:st(k)+'　素材'+d.mat}</small></button>`}).join('')}</div><div class="qb"><button class="btn" id="bVTest">🕶 自分の村に忍びこむ（守りの試し）<br><small>お金は動かない。守りの穴を探そう</small></button></div><div class="qb"><button class="btn r" id="bFort">🏰 荒れ砦に忍びこむ（潜入→ボス戦）<br><small>${(S.btl||{}).fort1?'★'.repeat(S.btl.fort1)+'☆'.repeat(3-S.btl.fort1):'見つからずに着けば奇襲'}</small></button></div>`);
  $('mB').querySelectorAll('[data-b]').forEach(e=>e.onclick=()=>{if(e.dataset.lock){toast(`パーティ Lv${e.dataset.lock}から。訓練場で鍛えよう`,'bad');return}const k=e.dataset.b;closeModal();Battle.open({stage:k,kaito:k==='golem',party:myParty(),mul:typeof nkMul==='function'?nkMul():null,mute:!S.sound,lv:S.plv,bonus:partyBonus(),defs:k==='raid'?raidDefs():null},r=>{if(!r)return;if(r.win){if(k==='raid'){S.raidPend=null;S.raidWins=(S.raidWins||0)+1}S.gold+=r.gold;S.mat=(S.mat||0)+(r.mat||0);if(typeof nakamaWin==='function'){const pp=myParty();if(k==='golem'&&!pp.includes('yoiboshi'))pp.unshift('yoiboshi');nakamaWin(r,pp.slice(0,4),k)}bt[k]=Math.max(bt[k]||0,r.stars||1);save();hud();toast(`勝利！ ${fmt(r.gold)}G と 素材${r.mat}こ を手に入れた`,'ok');if(!S.blds.some(b=>b.t==='training'))setTimeout(()=>toast('素材は「訓練場」を建てると使えます','ok'),1500);setTimeout(checkJoin,900)}})});
- $('bParty').onclick=()=>{closeModal();openParty(1)};if($('bGacha')){$('bGacha').onclick=openGacha;$('bZukan').onclick=openZukan}$('bFort').onclick=()=>{closeModal();openFort()}}
+ $('bParty').onclick=()=>{closeModal();openParty(1)};if($('bGacha')){$('bGacha').onclick=openGacha;$('bZukan').onclick=openZukan}$('bFort').onclick=()=>{closeModal();openFort()};$('bVTest').onclick=()=>{closeModal();openVillageTest()}}
+// --- 12/25 自分の村を潜入マップにする（守りの試し）
+function villageMap(){const M=N+2,g=[];for(let y=0;y<M;y++){const r=[];for(let x=0;x<M;x++){const edge=x===0||y===0||x===M-1||y===M-1;r.push(edge?'T':((x*7+y*13)%11===0?'"':'.'))}g.push(r)}
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(isStreet(x,y))g[y+1][x+1]=',';
+ g[11][0]='E';g[12][0]='E';
+ const bld=[],guards=[],crystals=[],gold=[];const set=(x,y,c)=>{if(x>0&&y>0&&x<M-1&&y<M-1)g[y][x]=c};
+ const free=(x,y)=>{let best=null,bd=99;for(let j=Math.max(1,y-3);j<=Math.min(M-2,y+3);j++)for(let i=Math.max(1,x-3);i<=Math.min(M-2,x+3);i++){if(!'.,"'.includes(g[j][i]))continue;const d=Math.abs(i-x)+Math.abs(j-y);if(d<bd){bd=d;best=[i,j]}}return best};
+ const order=S.blds.slice().sort((a,b)=>a.y-b.y||a.x-b.x);
+ // まず建物（Hのかたまり：上から左から順に名前を割り当てる＝stealthの読み順と同じ）
+ for(const b of order){const d=BD[b.t];if(['lamp','naruko','crystal'].includes(b.t))continue;for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++)set(b.x+1+i,b.y+1+j,'H')}
+ // H の読み順で bld を並べる
+ const seen=new Set();for(let y=0;y<M;y++)for(let x=0;x<M;x++){if(g[y][x]!=='H')continue;const b=S.blds.find(o=>x-1>=o.x&&x-1<o.x+BD[o.t].s&&y-1>=o.y&&y-1<o.y+BD[o.t].s);if(!b||seen.has(b.id))continue;seen.add(b.id);bld.push({name:BD[b.t].n.replace('（守り）',''),c:BD[b.t].wall,roof:BD[b.t].col})}
+ for(const b of order){const d=BD[b.t],cx=b.x+1,cy=b.y+1;
+  if(b.t==='lamp')set(cx,cy,'L');else if(b.t==='naruko')set(cx,cy,'r');else if(b.t==='crystal')crystals.push({x:cx,y:cy,a0:0,a1:180,per:7});
+  else if(b.t==='vault'){const f=free(cx+2,cy+1);if(f){set(f[0],f[1],'$');gold.push(Math.round(Math.min(S.gold*.05,300*MAN)))}}
+  else if(b.t==='gate'){const f=free(cx,cy+1);if(f)guards.push({kind:'guard',route:[f],mode:'post',look:[0,180],per:6})}
+  else if(b.t==='tower'){const f=free(cx+1,cy);if(f)guards.push({kind:'guard',route:[f],mode:'post',look:[60,300],per:8})}
+  else if(b.t==='kennel'){const a=free(cx-2,cy-2),c=free(cx+2,cy+2);if(a&&c)guards.push({kind:'dog',route:[a,[c[0],a[1]],c,[a[0],c[1]]].map(p=>free(p[0],p[1])||p),mode:'loop',wait:.3})}}
+ // 役場のそばに金庫がなければ「村のたくわえ」の箱
+ if(!gold.length){const h=S.blds.find(b=>b.t==='hall')||{x:12,y:12};const f=free(h.x+4,h.y+1);if(f){set(f[0],f[1],'$');gold.push(Math.round(Math.min(S.gold*.05,300*MAN)))}}
+ // いつもいる見回り1人（大通り）
+ guards.push({kind:'guard',route:[[4,11],[20,11],[20,12],[12,12],[12,4],[12,20]].map(p=>free(p[0],p[1])||p),mode:'loop',wait:.6});
+ const def=S.blds.filter(b=>DEF_ITEMS.includes(b.t)).length;
+ return{id:'myvillage',name:'わが村',diff:'守りの試し',corp:'自分の村',tune:def>=4?'normal':'easy',desc:'自分の村の守りを、怪盗団の目で試す。',
+  grid:g.map(r=>r.join('')),bld,start:[[1,11],[1,12],[2,11],[2,12]],gold,guards,crystals,emps:[],reinfAt:[12,12],reinf:[{route:[free(6,11)||[6,11],free(16,11)||[16,11]],mode:'ping'}],stones:3,dawn:150}}
+function openVillageTest(){if(typeof Stealth==='undefined'){toast('準備中です','bad');return}const pt=myParty(),H=Battle.HEROES;
+ const team=pt.map((id,i)=>({id,name:H[id].name,job:SJOB[id]||'scout',sk:(SSK[id]||[])[0],lead:i===0}));
+ const n=S.blds.filter(b=>DEF_ITEMS.includes(b.t)).length;
+ Stealth.open({map:villageMap(),team},res=>{if(!res)return;const a=res.maxAlert,stolen=res.ok&&res.gold>0;S.vtest={t:Date.now(),ok:stolen,a};save();
+  const msg=!stolen&&res.ok?`守りの試し：金庫には手を出さずに帰った（警戒「${['平常','注意','警戒','厳戒'][a]}」）`:stolen&&a===0?`守りの試し：見つからずに金庫まで行けてしまった…守りが弱い（守り${n}個）。見張り台・番犬・街灯を足そう`:res.ok?`守りの試し：盗まれたが、警戒「${['平常','注意','警戒','厳戒'][a]}」まで上がった。もう少しで守れそう`:`守りの試し：怪盗団を追い返した！ この守りはなかなか強い`;
+  toast(msg,stolen&&a===0?'bad':'ok')})}
 // --- 12/23 潜入→ボス戦（怪盗団の形）
 const SJOB={yota:'decoy',junichi:'lock',komugi:'scout',chika:'scout',yoiboshi:'lock',soji:'scout',kotoha:'scout',ibuki:'scout'};
 const SSK={yota:['stone','石を投げる'],junichi:['lockfast','早開け'],komugi:['bread','パンで番犬を手なずける'],chika:['arrow','矢で灯りを消す'],yoiboshi:['shadow','影渡り（姿を消す）'],soji:['mine','峰打ち（見張りを眠らせる）'],kotoha:['bell','静めの鈴（警戒を下げる）'],ibuki:['wind','風の足音消し']};
