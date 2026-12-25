@@ -53,6 +53,7 @@ const STAGES={
  nushi:{name:'ねむり森のヌシ',el:'wind',hp:640000,atk:6000,def:1,kind:'beast',bg:'forest',gold:300000,mat:5,party:['yota','junichi','komugi','chika'],diff:'ふつう'},
  golem:{name:'鉄門のゴウラ',el:'earth',hp:620000,atk:5600,def:1,kind:'golem',bg:'night',gold:800000,mat:8,party:['yoiboshi','yota','junichi','komugi'],diff:'怪盗'},
  fort1:{name:'荒れ砦の主 ゴウラ',el:'earth',hp:560000,atk:5400,def:1,kind:'golem',bg:'night',gold:600000,mat:8,party:['yota','junichi','komugi','chika'],diff:'砦'},
+ rival1:{name:'黒つぐみ団のからくり番人',el:'dark',hp:480000,atk:5200,def:1,kind:'golem',bg:'night',gold:200000,mat:6,party:['yota','junichi','komugi','chika'],diff:'仕返し'},
  raid:{name:'荒くれ狼の群れ',el:'dark',hp:520000,atk:5800,def:1,kind:'pack',bg:'village',gold:400000,mat:6,party:['junichi','yota','komugi','chika'],diff:'迎撃'},
  dragon:{name:'灰の飛竜',el:'fire',hp:1000000,atk:6800,def:1.1,kind:'dragon',bg:'ash',gold:1500000,mat:14,party:['junichi','komugi','chika','yota'],diff:'むずかしい',lastStand:1}
 };
