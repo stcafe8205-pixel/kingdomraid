@@ -333,7 +333,7 @@ function checkStory(){return;if(typeof storyNext!=='function'||typeof playStory!
 // --- ボタン
 $('bBuild').onclick=()=>{sfx('tap');openBuild()};$('bStaff').onclick=()=>{sfx('tap');openStaff()};$('bApps').onclick=()=>{sfx('tap');openApps()};
 $('bRep').onclick=()=>{sfx('tap');S.reports[0]?showReport(S.reports[0],1):toast('まだ報告はありません。1か月たつと届きます')};
-$('bStory').onclick=()=>{sfx('tap');toast('物語は「怪盗団」のお話に書き直し中です')};$('bHeist').onclick=()=>{sfx('tap');if(typeof Battle!=='undefined'&&Object.keys(JOIN).some(id=>!(S.own||[]).includes(id)&&JOIN[id].ok()))checkJoin();else openBattle()};
+$('bStory').onclick=()=>{sfx('tap');if(window.kStoryList)kStoryList();else toast('物語を読みこみ中です')};$('bHeist').onclick=()=>{sfx('tap');if(typeof Battle!=='undefined'&&Object.keys(JOIN).some(id=>!(S.own||[]).includes(id)&&JOIN[id].ok()))checkJoin();else openBattle()};
 // --- 仲間（12/20〜）：加入とパーティ編成
 const JOIN={kotoha:{why:'ねむり森のヌシに勝つ',ok:()=>(S.btl||{}).nushi>0,line:'ことは「あの森の祈りの鈴、あなたたちが守ってくれたんですね。……わたしも、一緒に行かせてください！」'},
  ibuki:{why:'パーティ Lv2 になる',ok:()=>S.plv>=2,line:'いぶき「訓練場、見てたよ。ボクの魔法も試させてよ。……べつに、仲間になりたいとかじゃないけど！」'},
@@ -391,7 +391,7 @@ function watchRaid(){const p=S.pendRaid;if(!p)return;if(typeof Stealth==='undefi
   if(loss>0){S.revenge={gang:p.gang,amt:loss};toast(`${p.gang}に ${fmt(loss)}G 盗まれた…「戦う」から仕返しに行ける`,'bad')}else toast(`${p.gang}を追い返した！ ${res.caught.length}人つかまえた`,'ok');
   S.defLog=(S.defLog||[]).concat([{m:p.m,gang:p.gang,loss,caught:res.caught.length}]).slice(-10);save();hud();raidBtn()})}
 function raidBtn(){let b=$('bRaidW');if(!S.pendRaid){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='bRaidW';b.className='sq';b.style.cssText='position:fixed;left:8px;top:120px;z-index:50;background:#2a2050;color:#ffe27a;border:2px solid #ffd27a;border-radius:12px;padding:6px 8px;font-weight:bold;animation:pulse 1.2s infinite';b.innerHTML='🌙<br><small>侵入</small>';document.body.appendChild(b)}
- const go=()=>{const a=$('rwGo');if(a){a.onclick=()=>{closeModal();watchRaid()};$('rwSkip').onclick=()=>{closeModal();skipRaid()}}};b.onclick=()=>{openModal('🌙 夜の侵入',`<div class="note">怪盗団「${S.pendRaid.gang}」が村に忍びこもうとしている。あなたの守りの置き方のまま、どうなるか見届けよう。</div><div class="qb"><button class="btn r wide" id="rwGo">見届ける</button></div><div class="qb"><button class="btn wide" id="rwSkip">結果だけ見る</button></div>`);go()}}
+ const go=()=>{const a=$('rwGo');const pre=f=>{closeModal();if(window.kPlay&&!stSeen().seen.kr)kPlay('kr',f);else f()};if(a){a.onclick=()=>pre(watchRaid);$('rwSkip').onclick=()=>pre(skipRaid)}};b.onclick=()=>{openModal('🌙 夜の侵入',`<div class="note">怪盗団「${S.pendRaid.gang}」が村に忍びこもうとしている。あなたの守りの置き方のまま、どうなるか見届けよう。</div><div class="qb"><button class="btn r wide" id="rwGo">見届ける</button></div><div class="qb"><button class="btn wide" id="rwSkip">結果だけ見る</button></div>`);go()}}
 function skipRaid(){const p=S.pendRaid;if(!p)return;S.pendRaid=null;const I=defInfo();if(Math.random()<I.d){toast(`${p.gang}は守りに気づいて逃げていった`,'ok');S.defLog=(S.defLog||[]).concat([{m:p.m,gang:p.gang,loss:0,caught:0}]).slice(-10)}
  else{const loss=Math.round(Math.max(0,S.gold)*.1);S.gold-=loss;if(loss>0)S.revenge={gang:p.gang,amt:loss};toast(`${p.gang}に ${fmt(loss)}G 盗まれた…「戦う」から仕返しに行ける`,'bad');S.defLog=(S.defLog||[]).concat([{m:p.m,gang:p.gang,loss,caught:0}]).slice(-10)}save();hud();raidBtn()}
 const FORTS=[{id:'fort1',n:'荒れ砦',rec:'だれでも'},{id:'fort2',n:'番犬の牧場砦',rec:'こむぎ（パン）・いぶき（足音消し）',need:'fort1'},{id:'fort3',n:'灯台の砦',rec:'ちか（矢）・ヨイボシ（影渡り）',need:'fort2'}];
@@ -411,7 +411,7 @@ function openFort(o){o=o||{};const k=o.stage||'fort1';if(typeof Stealth==='undef
  Stealth.open({mapId:o.mapId||'fort1',team},res=>{if(!res)return;if(res.gold>0){S.gold+=res.gold;save();hud()}
   if(!res.ok||!res.boss||!res.boss.length){toast(res.gold>0?`宝箱 ${fmt(res.gold)}G は持ち帰った。ボスの間には着けなかった…`:'ボスの間に着けなかった…','bad');return}
   const bt=S.btl||(S.btl={});
-  Battle.open({stage:k,party:res.boss,start:res.start,mul:typeof nkMul==='function'?nkMul():null,mute:!S.sound,lv:S.plv,bonus:partyBonus()},r=>{if(!r)return;if(r.win){S.gold+=r.gold;S.mat=(S.mat||0)+(r.mat||0);const st=Math.min(3,(r.stars||1)+(res.start==='ambush'?0:0));bt[k]=Math.max(bt[k]||0,st);if(typeof nakamaWin==='function')nakamaWin(r,res.boss,k);save();hud();if(o.win)o.win(r);else toast(`${(Battle.STAGES[k]||{}).name||'砦'}を倒した！ ${fmt(r.gold)}G と 素材${r.mat}こ`,'ok');setTimeout(checkJoin,900)}else toast('ボスに負けた…宝箱の分は持ち帰った','bad')})})}
+  Battle.open({stage:k,party:res.boss,start:res.start,mul:typeof nkMul==='function'?nkMul():null,mute:!S.sound,lv:S.plv,bonus:partyBonus()},r=>{if(!r)return;if(r.win){S.gold+=r.gold;S.mat=(S.mat||0)+(r.mat||0);const st=Math.min(3,(r.stars||1)+(res.start==='ambush'?0:0));bt[k]=Math.max(bt[k]||0,st);if(typeof nakamaWin==='function')nakamaWin(r,res.boss,k);save();hud();if(window.kPlay&&window.kStoryAfter)kPlay(kStoryAfter(k));if(o.win)o.win(r);else toast(`${(Battle.STAGES[k]||{}).name||'砦'}を倒した！ ${fmt(r.gold)}G と 素材${r.mat}こ`,'ok');setTimeout(checkJoin,900)}else toast('ボスに負けた…宝箱の分は持ち帰った','bad')})})}
 $('bNakama').onclick=()=>{sfx('tap');if(typeof openZukan==='function'&&typeof Battle!=='undefined')openZukan();else toast('準備中です','bad')};
 $('bDef').onclick=()=>{sfx('tap');showDef=!showDef;updDefBtn();if(showDef){const I=defInfo();toast(`村の守り ${Math.round(I.d*100)}%`+(I.yg?'　門番がヤバ社員です…':I.blind.length?`　死角が${I.blind.length}か所`:'　死角なし'),I.yg||I.blind.length?'bad':'ok')}};
 $('bFast').onclick=()=>{sfx('coin');const r=monthTick();S.last=now();hud();showReport(r,1)};
@@ -420,6 +420,7 @@ $('bMenu').onclick=()=>{openModal('設定',`<div class="qb"><button class="btn" 
 // --- 起動
 function boot(){resize();if(!S.blds.length)setupVillage();const[hx,hy]=P(11,11);cam.x=hx;cam.y=hy;cam.z=Math.min(1.2,Math.max(.6,Math.min(W/(N*TW*.75),H/(N*TH*.75))));
  hud();requestAnimationFrame(frame);
- const after=()=>{const r=catchUp();if(r&&r.length)showReport(r[r.length-1],r.length);else checkStory();if(!S.tut){S.tut=1;save();toast('⚔️「戦う」で勝つと、お金・素材・💎が手に入ります','ok')}};
+ const after=()=>{const r=catchUp();if(r&&r.length)showReport(r[r.length-1],r.length);else checkStory();if(!S.tut){S.tut=1;save();toast('⚔️「戦う」で勝つと、お金・素材・💎が手に入ります','ok')}
+  setTimeout(()=>{if(window.kPlay&&!document.getElementById('vn'))kPlay('k0')},1200)};
  after()}
 boot();
