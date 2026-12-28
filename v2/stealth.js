@@ -521,7 +521,7 @@ function updMember(m,dt){if(m.st!=='on')return;
  if(m.yaba){m.yt-=dt;if(m.yt<=0){m.yt=rnd(16,28);const l=YABA_LINES[(Math.random()*YABA_LINES.length)|0];say(m,l,2.4);snd(l.startsWith('ヘック')?'sneeze':'mumble');emit(m.x,m.y,4.6,'yaba')}}}
 function complete(m,o){o.prog=0;m.task=null;m.working=false;G.holdObj=null;
  if(o.kind==='door'){o.open=true;snd('open');floatT(o.x+.5,o.y+.5,'カチャ','#ffe9a0',20);emit(o.x+.5,o.y+.5,2,'door')}
- else if(o.kind==='safe'){o.open=true;m.gold+=o.gold;snd('coin');floatT(o.x+.5,o.y+.5,'+'+fmtG(o.gold),'#ffd84a',24);banner(m.name+' が '+fmtG(o.gold)+' を手に入れた！ '+(G.map.goal==='boss'?'ボスの間へ！':'出口へ！'),2.6,'#ffe27a');vib(30)}
+ else if(o.kind==='safe'){o.open=true;m.gold+=o.gold;snd('coin');if(window.coinRain&&!G.npc){try{const q=g2s(o.x+.5,o.y+.5);coinRain(o.gold,{x:q[0],y:q[1],noText:true})}catch(e){}}floatT(o.x+.5,o.y+.5,'+'+fmtG(o.gold),'#ffd84a',24);banner(m.name+' が '+fmtG(o.gold)+' を手に入れた！ '+(G.map.goal==='boss'?'ボスの間へ！':'出口へ！'),2.6,'#ffe27a');vib(30)}
  else if(o.kind==='lamp'){o.on=false;calcLight();snd('off');floatT(o.x,o.y,'ふっ','#cfd8ff',30);
   const ng=G.guards.filter(g=>g.st!=='chase'&&g.kind==='guard'&&!g.ys).sort((a,b)=>dist(a.x,a.y,o.x,o.y)-dist(b.x,b.y,o.x,o.y))[0];
   if(ng&&dist(ng.x,ng.y,o.x,o.y)<11&&Math.random()<.65){setTimeout(()=>{if(G&&ng.st!=='chase'){investigate(ng,o.x,o.y);say(ng,'あれ？ 明かりが…',2)}},2200)}}
