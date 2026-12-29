@@ -55,6 +55,7 @@ const STAGES={
  fort1:{name:'荒れ砦の主 ゴウラ',el:'earth',hp:560000,atk:5400,def:1,kind:'golem',bg:'night',gold:600000,mat:8,party:['yota','junichi','komugi','chika'],diff:'砦'},
  fort2:{name:'牧場砦の番犬たち',el:'wind',hp:900000,atk:5600,def:1,kind:'pack',bg:'forest',gold:800000,mat:10,party:['yota','junichi','komugi','chika'],diff:'砦'},
  fort3:{name:'灯台砦の夜目のヌシ',el:'light',hp:1150000,atk:6400,def:1,kind:'beast',bg:'night',gold:1000000,mat:12,party:['yota','junichi','komugi','chika'],diff:'砦'},
+ fort4:{name:'古城の黒い番竜',el:'dark',hp:1400000,atk:6400,def:1.05,kind:'dragon',bg:'ash',gold:1500000,mat:16,party:['yota','junichi','komugi','chika'],diff:'城',lastStand:1},
  rival1:{name:'黒つぐみ団のからくり番人',el:'dark',hp:650000,atk:5200,def:1,kind:'golem',bg:'night',gold:200000,mat:6,party:['yota','junichi','komugi','chika'],diff:'仕返し'},
  raid:{name:'荒くれ狼の群れ',el:'dark',hp:520000,atk:5800,def:1,kind:'pack',bg:'village',gold:400000,mat:6,party:['junichi','yota','komugi','chika'],diff:'迎撃'},
  dragon:{name:'灰の飛竜',el:'fire',hp:1000000,atk:6800,def:1.1,kind:'dragon',bg:'ash',gold:1500000,mat:14,party:['junichi','komugi','chika','yota'],diff:'むずかしい',lastStand:1}

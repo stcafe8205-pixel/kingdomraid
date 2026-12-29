@@ -67,7 +67,19 @@ Object.assign(STORY,{
   {w:'k_yoi',t:'領主たちが集めたものは、全部あそこへ運ばれている。<br>帳簿の最後のページに、そう書いてあった。'},
   {w:'k_soji',t:'焦るな、波は待ってくれる。<br>まずは村を強くして、仲間をそろえることだ。'},
   {w:'k_yoi',t:'うん。怪盗団の本番は、これからだ。'},
-  {t:'――つづく（北の古城は、次の章で作ります）'}]},
+  {t:'北の古城に行けるようになった。鍵の扉が多いので、純一の早開けが役に立つ。'}]},
+ k4:{title:'第5話　古城の帳簿',lines:[
+  {bg:'castle',t:'古城の奥。黒い番竜が倒れると、宝の山の向こうに、古い机があった。'},
+  {w:'k_junichi',t:'……鍵、ぜんぶ開けた。もう、開けるものがない。'},
+  {w:'k_chika',t:'見て！ 麦も、布も、鍋も……ぜんぶ、どこかの村のものだよ。'},
+  {w:'k_soji',t:'……この城で、昔おれは門を守っていた。<br>まさか、こんな使われ方をしていたとはな。'},
+  {w:'k_yoi',t:'机の帳簿に、命令の手紙がはさまっていた。<br>どの領主にも、同じ印が押してある。'},
+  {w:'k_kotoha',t:'この印……王都の、宰相の印です。'},
+  {w:'k_yota',t:'さいしょう？ それって、王さまの次にえらい人だろ？'},
+  {w:'k_yoi',t:'そう。領主たちも、黒つぐみ団も、みんな同じ人の手足だったんだ。'},
+  {w:'k_komugi',t:'……だいじょうぶ。<br>ここまで来られたんだもん。いっしょなら、もっと先まで行けるよ。'},
+  {w:'k_yoi',t:'まずは取り返したものを、村々に返そう。<br>怪盗団の名前は、きっと王都まで届く。'},
+  {t:'――第一部 おわり（王都編は、これから作ります）'}]},
  kr:{title:'夜の訪問者',lines:[
   {bg:'night',t:'村の見回りが終わったあと。屋根の上に、黒い影がいくつも並んでいた。'},
   {w:'k_tsugumi',t:'ここがヨイボシの新しいアジトか。<br>思ったより、ずっと小さいな。'},
@@ -83,8 +95,8 @@ Object.assign(STORY,{
   {w:'k_tsugumi',t:'覚えておけ。黒つぐみ団は、何度でも来る。'},
   {w:'k_yoi',t:'何度でもどうぞ。そのたびに、取り返すだけさ。'}]}
 });
-window.KSTORY_ORDER=['k0','kr','k1','k2','kv','k3'];
-window.kStoryAfter=function(stage){const map={fort1:'k1',fort2:'k2',fort3:'k3',rival1:'kv'};const id=map[stage];return id};
+window.KSTORY_ORDER=['k0','kr','k1','k2','kv','k3','k4'];
+window.kStoryAfter=function(stage){const map={fort1:'k1',fort2:'k2',fort3:'k3',fort4:'k4',rival1:'kv'};const id=map[stage];return id};
 window.kPlay=function(id,done){try{const s=stSeen();if(!id||s.seen[id]){done&&done();return}s.seen[id]=1;stSave();setTimeout(()=>playStory(id,()=>{done&&done()}),700)}catch(e){console.error(e);done&&done()}};
 window.kStoryList=function(){const s=stSeen().seen;const ids=KSTORY_ORDER.filter(i=>s[i]);
  if(typeof openModal!=='function')return;
