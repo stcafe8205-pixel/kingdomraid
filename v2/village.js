@@ -395,8 +395,11 @@ function raidBtn(){let b=$('bRaidW');if(!S.pendRaid){if(b)b.remove();return}if(!
 function skipRaid(){const p=S.pendRaid;if(!p)return;S.pendRaid=null;const I=defInfo();if(Math.random()<I.d){toast(`${p.gang}は守りに気づいて逃げていった`,'ok');S.defLog=(S.defLog||[]).concat([{m:p.m,gang:p.gang,loss:0,caught:0}]).slice(-10)}
  else{const loss=Math.round(Math.max(0,S.gold)*.1);S.gold-=loss;if(loss>0)S.revenge={gang:p.gang,amt:loss};toast(`${p.gang}に ${fmt(loss)}G 盗まれた…「戦う」から仕返しに行ける`,'bad');S.defLog=(S.defLog||[]).concat([{m:p.m,gang:p.gang,loss,caught:0}]).slice(-10)}save();hud();raidBtn()}
 const FORTS=[{id:'fort1',n:'荒れ砦',rec:'だれでも'},{id:'fort2',n:'番犬の牧場砦',rec:'こむぎ（パン）・いぶき（足音消し）',need:'fort1'},{id:'fort3',n:'灯台の砦',rec:'ちか（矢）・ヨイボシ（影渡り）',need:'fort2'},{id:'fort4',n:'北の古城',rec:'純一（早開け）・蒼司（峰打ち）・ことは（鈴）。パーティLv5以上',need:'fort3'}];
-const DMODS=[{k:'dogs',n:'番犬が1匹多い'},{k:'quick',n:'夜明けが早い'},{k:'sharp',n:'見張りの目がするどい'},{k:'reinf',n:'最初から見張りが1人多い'}];
-function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+const DMODS=[{k:'dogs',n:'番犬が1匹多い',rec:'こむぎ・いぶき'},{k:'quick',n:'夜明けが早い',rec:'いぶき（走っても静か）'},{k:'sharp',n:'見張りの目がするどい',rec:'ヨイボシ・ちか'},{k:'reinf',n:'最初から見張りが1人多い',rec:'蒼司・ことは'}];
+function dayKeyOf(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function streakNow(){const st=S.dstreak||{};const y=new Date();y.setDate(y.getDate()-1);return(st.last===dayKey()||st.last===dayKeyOf(y))?(st.n||0):Math.floor((st.n||0)/2)}
+function streakGem(n){return 30+10*(Math.min(n,7)-1)+(n%7===0?100:0)}
+function dayKey(){return dayKeyOf(new Date())}
 function dailyInfo(){const bt=S.btl||{};const ok=FORTS.filter(f=>bt[f.id]);if(!ok.length||typeof Stealth==='undefined')return null;const d=dayKey();let h=7;for(const c of d)h=(h*31+c.charCodeAt(0))>>>0;
  const f=ok[h%ok.length],mod=DMODS[(h>>>4)%DMODS.length];return{d,f,mod,done:S.daily&&S.daily.d===d&&S.daily.done}}
 function dailyMap(info){const base=Stealth.maps.find(m=>m.id===info.f.id);const m=JSON.parse(JSON.stringify(base));m.id='daily';m.name=base.name+'（今日の砦）';m.diff=info.mod.n;
@@ -406,8 +409,8 @@ function dailyMap(info){const base=Stealth.maps.find(m=>m.id===info.f.id);const 
  if(info.mod.k==='reinf'&&m.reinf&&m.reinf.length){m.guards.push(Object.assign({kind:'guard'},m.reinf[0]));m.reinf=m.reinf.slice(1)}
  return m}
 function openDaily(){const info=dailyInfo();if(!info)return;if(info.done){toast('今日の砦はクリア済み。また明日！','bad');return}
- openFort({stage:info.f.id,map:dailyMap(info),emul:1.3,win:r=>{const extra=Math.round(r.gold*.5);S.gold+=extra;S.gems=(S.gems||0)+30;S.daily={d:info.d,done:1};S.dailyN=(S.dailyN||0)+1;save();hud();toast(`今日の砦をクリア！ ボーナス +${fmt(extra)}G・💎30`,'ok')}})}
-function dailyBtn(){const i=dailyInfo();if(!i)return'';return`<div class="qb"><button class="btn ${i.done?'dis':'y'}" id="bDaily">📅 今日の砦：${i.f.n}（${i.mod.n}）<br><small>${i.done?'クリア済み。明日また変わる':'ボスが強い・ごほうび1.5倍＋💎30。1日1回'}</small></button></div>`}
+ openFort({stage:info.f.id,map:dailyMap(info),emul:1.15,win:r=>{const extra=Math.round(r.gold*.5);const n=streakNow()+1;const gem=streakGem(n);S.gold+=extra;S.gems=(S.gems||0)+gem;S.daily={d:info.d,done:1};S.dstreak={last:info.d,n};S.dailyN=(S.dailyN||0)+1;save();hud();toast(`今日の砦をクリア！ 🔥連続${n}日 ボーナス +${fmt(extra)}G・💎${gem}${n%7===0?'（7日目ボーナス！）':''}`,'ok')}})}
+function dailyBtn(){const i=dailyInfo();if(!i)return'';const n=streakNow(),nx=i.done?n:n+1;return`<div class="qb"><button class="btn ${i.done?'dis':'y'}" id="bDaily">📅 今日の砦：${i.f.n}（${i.mod.n}）${n?`　🔥連続${n}日`:''}<br><small>${i.done?'クリア済み。明日も来ると連続'+(n+1)+'日目（💎'+streakGem(n+1)+'）':'おすすめ：'+i.mod.rec+'。ボス強め・お金1.5倍＋💎'+streakGem(nx)+(nx%7===0?'（7日目！）':'')}</small></button></div>`}
 function fortBtns(){const bt=S.btl||{};return dailyBtn()+FORTS.map(f=>{const lock=f.need&&!bt[f.need];const st=bt[f.id];return`<div class="qb"><button class="btn ${lock?'dis':'r'}" data-fort="${f.id}">${lock?'🔒':'🏰'} ${f.n}に忍びこむ<br><small>${lock?'前の砦を落とすと行ける':(st?'★'.repeat(st)+'☆'.repeat(3-st)+'　':'')+'おすすめ：'+f.rec}</small></button></div>`}).join('')}
 function openRevenge(){const rv=S.revenge;if(!rv)return;openFort({stage:'rival1',mapId:'hideout',win:r=>{const back=Math.round(rv.amt*1.2);S.gold+=back;S.revenge=null;save();hud();if(window.coinRain)setTimeout(()=>coinRain(back,{sub:'取り返した！'}),900);toast(`仕返し成功！ 盗まれた分を取り返した（+${fmt(back)}G）`,'ok')}})}
 function openVillageTest(){if(typeof Stealth==='undefined'){toast('準備中です','bad');return}const pt=myParty(),H=Battle.HEROES;
