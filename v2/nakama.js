@@ -64,6 +64,7 @@ function openChar(id){const H=nkH(),h=H[id],c=NK.data&&NK.data[id],bl=bondLv(id)
  openModal(`${esc(c.name)} ${rarTag(h.rar)}`,`<div class="note"><b>${esc(c.catch)}</b><br>${h.role}・${elN(h.el)}属性　${c.age}歳　誕生日 ${esc(c.birthday)}　相棒：${pair?pair.name:'-'}<br>
  きずな Lv${bl}${nx?`（あと${nx}勝で次）`:'（最大）'}　限界突破 ${'◆'.repeat(lb)}${'◇'.repeat(NK.LBMAX-lb)}　強さ ×${nkMul()[id].toFixed(2)}</div>
  <div class="chrow">「${esc(c.lines.home)}」</div>
+ ${typeof SSK!=='undefined'&&SSK[id]?`<div class="chrow"><b>🕶 潜入の得意</b>：${SSK[id][1]}${typeof SKILLS_DESC!=='undefined'?'':''}</div>`:''}
  <div class="chrow"><b>人となり</b>：${esc(c.personality.visible)}${bl>=3?`<br><b>本当は</b>：${esc(c.personality.hidden)}`:'<br><small>🔒 きずな Lv3 で、この子の本当の顔がわかる</small>'}</div>
  <div class="chrow"><b>好き</b>：${esc(c.likes)}　<b>苦手</b>：${esc(c.dislikes)}<br><b>口ぐせ</b>：${c.phrases.map(p=>'「'+esc(p)+'」').join('')}${bl>=5?`<br><b>夢</b>：${esc(c.dream)}`:''}</div>
  <div class="chrow"><b>ひとりの物語</b><br>${c.story.map((s,i)=>i<bl?`第${i+1}話　${esc(s)}`:`<span style="opacity:.6">第${i+1}話　🔒 きずな Lv${i+1}</span>`).join('<br>')}</div>
