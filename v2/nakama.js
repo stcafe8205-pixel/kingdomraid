@@ -20,7 +20,7 @@ function nakamaWin(r,party,stage){S.bond=S.bond||{};S.firstClr=S.firstClr||{};le
  for(const id of party){const b=bondLv(id);S.bond[id]=(S.bond[id]||0)+(stage==='raid'?2:1);if(bondLv(id)>b)ups.push(id)}
  save();if(typeof hud==='function')hud();
  setTimeout(()=>toast(`💎${gem}${first?'（はじめて勝った おまけ+50）':''}`,'ok'),700);
- if(ups.length)setTimeout(()=>{const H=nkH();toast(ups.map(id=>`${H[id].name}とのきずな Lv${bondLv(id)}！ 物語が読める`).join('　'),'ok')},2300)}
+ if(ups.length)setTimeout(()=>{const H=nkH();toast(ups.map(id=>`${H[id].name}とのきずな Lv${bondLv(id)}！ 図鑑で新しいお話が見られる`).join('　'),'ok')},2300)}
 
 /* ---------- 仲間募集 ---------- */
 function pull1(floorSR){const x=Math.random()*100;let r=x<NK.RATE.SSR?'SSR':x<NK.RATE.SSR+NK.RATE.SR?'SR':'R';if(floorSR&&r==='R')r='SR';
@@ -67,7 +67,8 @@ function openChar(id){const H=nkH(),h=H[id],c=NK.data&&NK.data[id],bl=bondLv(id)
  ${typeof SSK!=='undefined'&&SSK[id]?`<div class="chrow"><b>🕶 潜入の得意</b>：${SSK[id][1]}${typeof SKILLS_DESC!=='undefined'?'':''}</div>`:''}
  <div class="chrow"><b>人となり</b>：${esc(c.personality.visible)}${bl>=3?`<br><b>本当は</b>：${esc(c.personality.hidden)}`:'<br><small>🔒 きずな Lv3 で、この子の本当の顔がわかる</small>'}</div>
  <div class="chrow"><b>好き</b>：${esc(c.likes)}　<b>苦手</b>：${esc(c.dislikes)}<br><b>口ぐせ</b>：${c.phrases.map(p=>'「'+esc(p)+'」').join('')}${bl>=5?`<br><b>夢</b>：${esc(c.dream)}`:''}</div>
- <div class="chrow"><b>ひとりの物語</b><br>${c.story.map((s,i)=>i<bl?`第${i+1}話　${esc(s)}`:`<span style="opacity:.6">第${i+1}話　🔒 きずな Lv${i+1}</span>`).join('<br>')}</div>
+ <div class="chrow"><b>ひとりの物語</b><br>${c.story.map((s,i)=>i<bl?`第${i+1}話　${esc(s)}${typeof bondScene==='function'?` <button class="btn y" style="padding:2px 8px;font-size:12px" data-bs="${i+1}">▶ 見る${(S.bseen||{})['b_'+id+'_'+(i+1)]?'':' 🆕'}</button>`:''}`:`<span style="opacity:.6">第${i+1}話　🔒 きずな Lv${i+1}</span>`).join('<br>')}</div>
  <div class="chrow"><b>スキル</b>：${h.sk.map(s=>`${s.n}（${s.d}）`).join('／')}<br><b>必殺技</b>：${h.ou.n}「${esc(h.ou.line)}」</div>
  <div class="qb"><button class="btn" id="cBack">図鑑へ</button></div>`);
+ $('mB').querySelectorAll('[data-bs]').forEach(e=>e.onclick=()=>{closeModal();bondScene(id,+e.dataset.bs,()=>openChar(id))});
  $('cBack').onclick=openZukan}
